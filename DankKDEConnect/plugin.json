@@ -9,7 +9,7 @@
     "firstParty": true,
     "component": "./DankKDEConnect.qml",
     "settings": "./DankKDEConnectSettings.qml",
-    "requires_dms": ">=2.1.0",
+    "requires_dms": ">=2.1.1",
     "permissions": [
         "settings_read",
         "settings_write"
