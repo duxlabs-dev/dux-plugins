@@ -95,7 +95,8 @@ Singleton {
     property var _pairingPrompted: ({})
     property var _imagesByPath: ({})
 
-    readonly property var _backendBusNames: ["org.kde.kdeconnect", "ca.andyholmes.Valent"]
+    readonly property string _duxBusName: "dev.duxlabs.connect.daemon"
+    readonly property var _backendBusNames: ["org.kde.kdeconnect", "ca.andyholmes.Valent", _duxBusName]
 
     Component.onCompleted: {
         if (DMSService.subscribeConnected)
@@ -213,6 +214,9 @@ Singleton {
             case "ca.andyholmes.Valent":
                 ValentService.checkAvailability();
                 break;
+            case root._duxBusName:
+                LocalServices.DuxConnectService.engineRunning = !!data.body?.[2];
+                break;
             }
             root.detectBackend();
         }
@@ -220,9 +224,19 @@ Singleton {
 
     // Daemons before the match-ownership fix drop every dbus match when the shell re-dials its subscribe socket.
     function resync() {
-        if (DMSService.capabilities.includes("dbus"))
+        if (DMSService.capabilities.includes("dbus")) {
             watchBusNames();
+            checkDuxEngine();
+        }
         detectBackend();
+    }
+
+    function checkDuxEngine() {
+        DMSService.dbusListNames("session", function (response) {
+            if (response.error)
+                return;
+            LocalServices.DuxConnectService.engineRunning = (response.result?.names || []).includes(root._duxBusName);
+        });
     }
 
     function watchBusNames() {
@@ -265,7 +279,7 @@ Singleton {
         }
     }
 
-    // Dux Connect talks over its own socket, so it is not among the watched bus names.
+    // Dux Connect turns available after its socket handshake, not on the bus name change
     Connections {
         target: LocalServices.DuxConnectService
 
@@ -333,7 +347,7 @@ Singleton {
             const names = response.error ? [] : (response.result?.names || []);
             const hasKDE = names.includes("org.kde.kdeconnect");
             const hasValent = names.includes("ca.andyholmes.Valent");
-            if (!hasKDE || !names.includes("dev.duxlabs.connect.daemon")) {
+            if (!hasKDE || !names.includes(root._duxBusName)) {
                 root._selectDetected(hasKDE, hasValent);
                 return;
             }
@@ -343,7 +357,7 @@ Singleton {
             DMSService.dbusCall("session", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner", ["org.kde.kdeconnect"], function (kdeOwner) {
                 if (generation !== root._detectionGeneration)
                     return;
-                DMSService.dbusCall("session", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner", ["dev.duxlabs.connect.daemon"], function (duxOwner) {
+                DMSService.dbusCall("session", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner", [root._duxBusName], function (duxOwner) {
                     if (generation !== root._detectionGeneration)
                         return;
                     const kde = kdeOwner.result?.values?.[0] || "";
@@ -447,10 +461,12 @@ Singleton {
 
     Timer {
         interval: root.stateUpdateInterval * 1000
-        running: root.available && root.stateUpdateInterval > 0
+        readonly property bool pushesDevices: root.activeBackend === PhoneConnectService.Backend.DuxConnect
+        running: root.available && root.stateUpdateInterval > 0 && (!pushesDevices || root.imageViewers > 0)
         repeat: true
         onTriggered: {
-            root.refreshDevices();
+            if (!pushesDevices)
+                root.refreshDevices();
             if (root.imageViewers > 0)
                 root.scanImages();
         }

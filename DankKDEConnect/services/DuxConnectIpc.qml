@@ -19,6 +19,8 @@ Item {
         return runtimeDir ? runtimeDir + "/dconnect.sock" : "";
     }
 
+    // Follows the engine's bus name; the sockets dial only while it is owned
+    property bool engineRunning: false
     readonly property bool connected: requestSocket.linkUp && ready
     property bool ready: false
     property bool initialized: false
@@ -173,7 +175,7 @@ Item {
     }
 
     function launch() {
-        if (connected || requestSocket.linkUp || launchPending)
+        if (engineRunning || connected || requestSocket.linkUp || launchPending)
             return;
         launchPending = true;
         launchDelayTimer.restart();
@@ -234,9 +236,7 @@ Item {
         id: requestSocket
 
         path: root.socketPath
-        connected: root.enabled && root.socketPath.length > 0
-        reconnectBaseMs: 3000
-        reconnectMaxMs: 3000
+        connected: root.enabled && root.engineRunning && root.socketPath.length > 0
 
         onConnectionStateChanged: {
             if (linkUp)
@@ -260,8 +260,6 @@ Item {
 
         path: root.socketPath
         connected: root.enabled && root.ready
-        reconnectBaseMs: 3000
-        reconnectMaxMs: 3000
 
         onConnectionStateChanged: {
             root.subscribed = false;
@@ -279,7 +277,7 @@ Item {
         interval: 1000
         repeat: false
         onTriggered: {
-            if (root.connected || requestSocket.linkUp) {
+            if (root.engineRunning || root.connected || requestSocket.linkUp) {
                 root.launchPending = false;
                 return;
             }

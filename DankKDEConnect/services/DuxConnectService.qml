@@ -8,6 +8,7 @@ Singleton {
     id: root
 
     readonly property bool available: ipc.connected && ipc.subscribed
+    property bool engineRunning: false
     property bool initialized: false
     property bool isRefreshing: false
     readonly property bool supportsSms: true
@@ -45,9 +46,11 @@ Singleton {
     signal pairingRequestReceived(string deviceId, string verificationKey)
     signal shareReceived(string deviceId, string url)
 
+    // The engine posts its own pairing and received-file notifications
     DuxConnectIpc {
         id: ipc
-        topics: ["devices", "pairing", "share", "media", "settings"]
+        engineRunning: root.engineRunning
+        topics: ["devices", "media", "settings"]
     }
 
     Connections {
@@ -74,14 +77,6 @@ Singleton {
 
         function onEventReceived(topic, data) {
             switch (topic) {
-            case "pairing":
-                if (data?.deviceId)
-                    root.pairingRequestReceived(data.deviceId, data.verificationKey || "");
-                break;
-            case "share":
-                if (data?.deviceId && data.direction === "received" && data.path)
-                    root.shareReceived(data.deviceId, "file://" + data.path);
-                break;
             case "media":
                 root._handleMediaEvent(data);
                 break;
