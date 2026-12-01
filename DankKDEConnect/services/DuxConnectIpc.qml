@@ -3,23 +3,20 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.Common
 import qs.DCommon.Common as DCommon
 
-// Canonical Dux Connect IPC client. Targets daemon apiVersion 1.
 Item {
     id: root
 
-    // dux-go omits zero-valued response IDs, so the subscription handshake
-    // must use a non-zero ID that can be matched in the response.
+    // A reply to id 0 carries no id
     readonly property int subscriptionRequestId: 1
 
     property string socketPath: {
-        const override = Quickshell.env("DUX_CONNECT_SOCKET");
+        const override = Quickshell.env("DCONNECT_SOCKET");
         if (override && override.length > 0)
             return override;
         const runtimeDir = Quickshell.env("XDG_RUNTIME_DIR");
-        return runtimeDir ? runtimeDir + "/dux-connect.sock" : "";
+        return runtimeDir ? runtimeDir + "/dconnect.sock" : "";
     }
 
     readonly property bool connected: requestSocket.linkUp && ready
@@ -29,6 +26,8 @@ Item {
     property int apiVersion: 0
     property var capabilities: []
     property var subscribedTopics: []
+    // Empty subscribes to the engine's default topics
+    property var topics: []
     property var devices: []
     property var devicesById: ({})
     property string lastError: ""
@@ -126,6 +125,18 @@ Item {
         return capabilities.includes(family);
     }
 
+    function familyOf(method) {
+        const family = method.split(".")[0];
+        switch (family) {
+        case "system":
+            return "colorScheme";
+        case "unsubscribe":
+            return "subscribe";
+        default:
+            return family;
+        }
+    }
+
     function request(method, params, callback) {
         if (!connected) {
             callback?.({
@@ -133,7 +144,7 @@ Item {
             });
             return -1;
         }
-        const family = method.split(".")[0];
+        const family = familyOf(method);
         if (!hasCapability(family)) {
             callback?.({
                 "error": "daemon does not support " + family
@@ -198,7 +209,9 @@ Item {
             subscriptionSocket.send({
                 "id": root.subscriptionRequestId,
                 "method": "subscribe",
-                "params": {}
+                "params": root.topics.length > 0 ? {
+                    "topics": root.topics
+                } : {}
             });
             return;
         }
@@ -209,7 +222,7 @@ Item {
                 lastError = message.error;
             return;
         }
-        const topic = message.event || message.topic || "";
+        const topic = message.event || "";
         if (!topic)
             return;
         if (topic === "devices")
@@ -270,7 +283,7 @@ Item {
                 root.launchPending = false;
                 return;
             }
-            Quickshell.execDetached(["sh", "-c", "if command -v dux-connect >/dev/null 2>&1; then exec dux-connect daemon; elif command -v flatpak >/dev/null 2>&1 && flatpak info dev.duxlabs.connect >/dev/null 2>&1; then exec flatpak run --command=dux-connect dev.duxlabs.connect daemon; fi"]);
+            Quickshell.execDetached(["sh", "-c", "if command -v dconnect >/dev/null 2>&1; then exec dconnect daemon; elif command -v flatpak >/dev/null 2>&1 && flatpak info dev.duxlabs.connect >/dev/null 2>&1; then exec flatpak run --command=dconnect dev.duxlabs.connect daemon; fi"]);
             launchResetTimer.restart();
         }
     }

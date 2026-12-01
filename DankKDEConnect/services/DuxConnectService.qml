@@ -47,6 +47,7 @@ Singleton {
 
     DuxConnectIpc {
         id: ipc
+        topics: ["devices", "pairing", "share", "media", "settings"]
     }
 
     Connections {
@@ -160,6 +161,10 @@ Singleton {
         return device;
     }
 
+    function _linked(device) {
+        return !!device?.isReachable && !!device?.isPaired;
+    }
+
     function _applySnapshots(snapshots) {
         const oldIds = deviceIds.slice();
         const oldDevices = devices;
@@ -181,6 +186,8 @@ Singleton {
                 deviceRemoved(oldId);
         }
         for (const id of nextIds) {
+            if (_linked(nextDevices[id]) && !_linked(oldDevices[id]) && ipc.produces(id, "kdeconnect.mpris"))
+                getMprisPlayers(id);
             if (!oldDevices[id])
                 deviceAdded(id);
             else if (JSON.stringify(oldDevices[id]) !== JSON.stringify(nextDevices[id]))
@@ -221,7 +228,7 @@ Singleton {
             return;
         }
         if (Array.isArray(data.players))
-            getMprisPlayers(deviceId, function() {});
+            getMprisPlayers(deviceId);
     }
 
     function refreshDevices() {
@@ -360,57 +367,77 @@ Singleton {
     }
 
     function launchSmsApp(deviceId, callback) {
-        Quickshell.execDetached(["sh", "-c", "if command -v dux-connect >/dev/null 2>&1; then exec dux-connect app; elif command -v flatpak >/dev/null 2>&1 && flatpak info dev.duxlabs.connect >/dev/null 2>&1; then exec flatpak run --command=dux-connect dev.duxlabs.connect app; fi"]);
+        Quickshell.execDetached(["dconnect", "show", "--destination", "messages", "--device", deviceId]);
         callback?.({
             "success": true
         });
     }
 
-    function _unsupported(callback) {
-        callback?.({
-            "error": "unsupported"
-        });
+    function setLocked(deviceId, locked, callback) {
+        ipc.request("lock.set", {
+            "deviceId": deviceId,
+            "locked": locked
+        }, callback);
     }
 
-    function setLocked(deviceId, locked, callback) {
-        _unsupported(callback);
-    }
     function getRemoteCommands(deviceId, callback) {
-        callback?.([]);
+        ipc.request("device.commands", {
+            "deviceId": deviceId
+        }, response => callback?.(response.error ? [] : (response.result?.commands || [])));
     }
+
     function triggerRemoteCommand(deviceId, commandKey, callback) {
-        _unsupported(callback);
+        ipc.request("commands.run", {
+            "deviceId": deviceId,
+            "key": commandKey
+        }, callback);
     }
+
     function mountSftp(deviceId, callback) {
-        _unsupported(callback);
+        ipc.request("device.browse", {
+            "deviceId": deviceId
+        }, callback);
     }
+
     function unmountSftp(deviceId, callback) {
         ipc.request("device.browseStop", {
             "deviceId": deviceId
         }, callback);
     }
+
     function mountAndWait(deviceId, callback) {
-        ipc.request("device.browse", {
-            "deviceId": deviceId
-        }, response => callback?.(!response.error && !!response.result?.path));
+        mountSftp(deviceId, response => callback?.(!response.error && !!response.result?.path));
     }
+
     function startBrowsing(deviceId, callback) {
         ipc.request("device.browse", {
             "deviceId": deviceId,
             "open": true
         }, callback);
     }
+
     function browseDevice(deviceId, callback) {
-        callback?.(false, "");
+        mountSftp(deviceId, response => {
+            const path = response.error ? "" : (response.result?.path || "");
+            callback?.(path !== "", path);
+        });
     }
+
+    // Asks the engine, since the devices event can lag the mount
     function getSftpMountPoint(deviceId, callback) {
-        callback?.("");
+        ipc.request("device.get", {
+            "deviceId": deviceId
+        }, response => callback?.(response.error ? "" : (response.result?.browseMountPoint || "")));
     }
+
     function isSftpMounted(deviceId, callback) {
-        callback?.(false);
+        getSftpMountPoint(deviceId, mountPoint => callback?.(mountPoint !== ""));
     }
+
     function requestPhoto(deviceId, savePath, callback) {
-        _unsupported(callback);
+        callback?.({
+            "error": "unsupported"
+        });
     }
 
     function _localPath(value) {
