@@ -45,7 +45,7 @@ Singleton {
     readonly property string backendName: {
         switch (activeBackend) {
         case PhoneConnectService.Backend.KDEConnect:
-            return "KDE Connect";
+            return KDEConnectService.isDuxConnect ? "Dux Connect" : "KDE Connect";
         case PhoneConnectService.Backend.Valent:
             return "Valent";
         default:
@@ -86,7 +86,6 @@ Singleton {
     property var _backend: null
     property string _nameWatchSubscription: ""
     property bool _preferredWasUsable: false
-    property var _pairingPrompted: ({})
     property var _imagesByPath: ({})
 
     readonly property var _backendBusNames: ["org.kde.kdeconnect", "ca.andyholmes.Valent"]
@@ -240,16 +239,10 @@ Singleton {
 
         function onDeviceUpdated(deviceId) {
             root.syncDeviceIds();
-            if (!root._backend.devices[deviceId]?.isPairRequestedByPeer)
-                delete root._pairingPrompted[deviceId];
-        }
-
-        function onPairingRequestReceived(deviceId, verificationKey) {
-            root.promptPairing(deviceId, verificationKey);
         }
 
         function onShareReceived(deviceId, url) {
-            root.notifyShare(deviceId, url);
+            root.notifyReceivedFile(deviceId, url);
         }
 
         function onAvailableChanged() {
@@ -353,20 +346,22 @@ Singleton {
         selectDevice(deviceIds[(index + step + deviceIds.length) % deviceIds.length]);
     }
 
-    function promptPairing(deviceId, verificationKey) {
-        if (_pairingPrompted[deviceId])
+    // kdeconnectd reports received files only through the Plasma job tracker
+    function notifyReceivedFile(deviceId, url) {
+        if (KDEConnectService.isDuxConnect || !url.startsWith("file://"))
             return;
-        _pairingPrompted[deviceId] = true;
+        const filePath = localPath(url);
         const name = getDevice(deviceId)?.name || deviceId;
-        const details = verificationKey ? I18n.trFor(pluginId, "Verification", "Phone Connect pairing verification key label") + ": " + verificationKey : "";
-        ToastService.showInfo(I18n.trFor(pluginId, "Pairing request from %1", "Phone Connect pairing request notification").arg(name), details);
+        Quickshell.execDetached(["dms", "notify", "--app", backendName, "--icon", "smartphone", "--file", filePath, I18n.trFor(pluginId, "File received from %1", "Phone Connect file share notification").arg(name), filePath.split("/").pop()]);
     }
 
-    function notifyShare(deviceId, url) {
-        const name = getDevice(deviceId)?.name || deviceId;
-        const filePath = url.startsWith("file://") ? url.substring(7) : url;
-        const filename = url.split("/").pop() || url;
-        Quickshell.execDetached(["dms", "notify", "--app", backendName, "--icon", "smartphone", "--file", filePath, I18n.trFor(pluginId, "File received from %1", "Phone Connect file share notification").arg(name), filename]);
+    function localPath(fileUrl) {
+        const path = fileUrl.substring("file://".length);
+        try {
+            return decodeURIComponent(path);
+        } catch (e) {
+            return path;
+        }
     }
 
     Timer {
@@ -487,8 +482,32 @@ Singleton {
             forward("sendSms", [deviceId, phoneNumber, message, [], done]);
             return;
         }
-        Quickshell.execDetached(["kdeconnect-cli", "-d", deviceId, "--send-sms", message, "--destination", phoneNumber]);
-        done({});
+        if (smsSender.running) {
+            done({
+                error: I18n.trFor(pluginId, "Another message is still sending", "Phone Connect SMS error")
+            });
+            return;
+        }
+        smsSender.done = done;
+        smsSender.command = ["sh", "-c", "exec kdeconnect-cli \"$@\"", "sh", "-d", deviceId, "--send-sms", message, "--destination", phoneNumber];
+        smsSender.running = true;
+    }
+
+    Process {
+        id: smsSender
+        property var done: null
+        stderr: StdioCollector {
+            id: smsErrors
+        }
+        onExited: exitCode => {
+            if (exitCode === 0) {
+                done({});
+                return;
+            }
+            done({
+                error: smsErrors.text.trim() || "kdeconnect-cli exited with " + exitCode
+            });
+        }
     }
 
     function launchSmsApp(deviceId) {

@@ -9,6 +9,7 @@ Singleton {
     id: root
 
     readonly property string service: "org.kde.kdeconnect"
+    readonly property string duxConnectService: "dev.duxlabs.connect.daemon"
     readonly property string daemonPath: "/modules/kdeconnect"
     readonly property string daemonInterface: "org.kde.kdeconnect.daemon"
     readonly property string deviceInterface: "org.kde.kdeconnect.device"
@@ -28,6 +29,7 @@ Singleton {
 
     property bool available: false
     property bool initialized: false
+    property bool isDuxConnect: false
     readonly property bool supportsSms: true
     property var deviceIds: []
     property var devices: ({})
@@ -53,7 +55,6 @@ Singleton {
     signal deviceUpdated(string deviceId)
     signal deviceAdded(string deviceId)
     signal deviceRemoved(string deviceId)
-    signal pairingRequestReceived(string deviceId, string verificationKey)
     signal shareReceived(string deviceId, string url)
 
     readonly property var connectedDevices: {
@@ -144,6 +145,7 @@ Singleton {
             const names = response.result?.names || [];
             const wasAvailable = available;
             available = names.includes(service);
+            detectDuxConnect();
             if (available && !initialized)
                 initialize();
             if (!available && wasAvailable) {
@@ -152,6 +154,24 @@ Singleton {
                 devices = {};
                 devicesListChanged();
             }
+        });
+    }
+
+    function detectDuxConnect() {
+        if (!available) {
+            isDuxConnect = false;
+            return;
+        }
+        nameOwner(service, function (kdeOwner) {
+            nameOwner(duxConnectService, function (duxOwner) {
+                isDuxConnect = kdeOwner !== "" && kdeOwner === duxOwner;
+            });
+        });
+    }
+
+    function nameOwner(name, callback) {
+        DMSService.dbusCall("session", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner", [name], function (response) {
+            callback(response.error ? "" : (response.result?.values?.[0] ?? ""));
         });
     }
 
@@ -373,16 +393,10 @@ Singleton {
             }
 
             const currentDev = devices[deviceId];
-            if (currentDev) {
-                if (currentDev.isPairRequestedByPeer && currentDev.verificationKey) {
-                    pairingRequestReceived(deviceId, currentDev.verificationKey);
-                }
-
-                if (currentDev.isPaired && currentDev.isReachable) {
-                    fetchBatteryInfo(deviceId);
-                    fetchConnectivityInfo(deviceId);
-                    _probeNotificationsPath(deviceId);
-                }
+            if (currentDev?.isPaired && currentDev.isReachable) {
+                fetchBatteryInfo(deviceId);
+                fetchConnectivityInfo(deviceId);
+                _probeNotificationsPath(deviceId);
             }
         });
     }

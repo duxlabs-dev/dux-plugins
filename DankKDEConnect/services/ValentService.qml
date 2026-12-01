@@ -47,7 +47,6 @@ Singleton {
     signal deviceUpdated(string deviceId)
     signal deviceAdded(string deviceId)
     signal deviceRemoved(string deviceId)
-    signal pairingRequestReceived(string deviceId, string verificationKey)
     signal shareReceived(string deviceId, string url)
 
     readonly property var connectedDevices: {
@@ -376,9 +375,6 @@ Singleton {
         const currentDev = devices[deviceId];
         if (currentDev) {
             fetchDeviceActions(deviceId);
-
-            if (currentDev.isPairRequestedByPeer)
-                pairingRequestReceived(deviceId, "");
 
             if (currentDev.isPaired && currentDev.isReachable) {
                 fetchBatteryState(deviceId);
