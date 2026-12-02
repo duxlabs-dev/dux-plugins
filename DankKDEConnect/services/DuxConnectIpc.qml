@@ -281,7 +281,7 @@ Item {
                 root.launchPending = false;
                 return;
             }
-            Quickshell.execDetached(["sh", "-c", "if command -v dconnect >/dev/null 2>&1; then exec dconnect daemon; elif command -v flatpak >/dev/null 2>&1 && flatpak info dev.duxlabs.connect >/dev/null 2>&1; then exec flatpak run --command=dconnect dev.duxlabs.connect daemon; fi"]);
+            Quickshell.execDetached(["sh", "-c", "if systemctl --user cat dconnect.service >/dev/null 2>&1; then exec systemctl --user start dconnect.service; elif command -v dconnect >/dev/null 2>&1; then exec dconnect daemon; elif command -v flatpak >/dev/null 2>&1 && flatpak info dev.duxlabs.connect >/dev/null 2>&1; then exec flatpak run --command=dconnect dev.duxlabs.connect daemon; fi"]);
             launchResetTimer.restart();
         }
     }
