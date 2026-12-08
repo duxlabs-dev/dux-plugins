@@ -22,6 +22,22 @@ PluginComponent {
     property bool autoSetDND: pluginData.autoSetDND ?? false
     property bool showBarText: pluginData.showBarText ?? true
     property bool playCompletionSound: pluginData.playCompletionSound ?? true
+    property bool lockOnBreak: pluginData.lockOnBreak ?? false
+    property bool showOnLockScreen: pluginData.showOnLockScreen ?? true
+
+    // Only reacts to changes, so updating the plugin never adds a lock screen widget by itself.
+    onShowOnLockScreenChanged: {
+        if (showOnLockScreen)
+            ensureLockScreenWidget();
+        else
+            hideLockScreenWidget();
+    }
+    property int lockDelay: {
+        const configured = parseInt(pluginData.lockDelay, 10);
+        return configured >= 0 ? configured : 10;
+    }
+
+    pillRightClickAction: () => root.toggleTimer()
     property var last7DaysData: []
     property string currentDateKey: ""
 
@@ -133,6 +149,19 @@ PluginComponent {
         }
     }
 
+    // Bumped whenever a new phase is set up, so a late answer to an old prompt is ignored.
+    PluginGlobalVar {
+        id: globalPhaseSerial
+        varName: "phaseSerial"
+        defaultValue: 0
+    }
+
+    PluginGlobalVar {
+        id: globalPromptId
+        varName: "promptNotificationId"
+        defaultValue: 0
+    }
+
     PluginGlobalVar {
         id: globalRemainingSeconds
         varName: "remainingSeconds"
@@ -169,7 +198,203 @@ PluginComponent {
         defaultValue: ""
     }
 
+    // Set when a break runs out, so the lock screen can tell the user the break is over.
+    PluginGlobalVar {
+        id: globalBreakEnded
+        varName: "breakEnded"
+        defaultValue: false
+    }
+
     property string instanceId: Math.random().toString(36).substring(2)
+
+    function isBreak() {
+        return globalTimerState.value === "shortBreak" || globalTimerState.value === "longBreak";
+    }
+
+    function lockScreenWidget() {
+        return (SettingsData.lockScreenWidgetInstances || []).find(inst => inst.widgetType === root.pluginId) ?? null;
+    }
+
+    function hideLockScreenWidget() {
+        const existing = root.lockScreenWidget();
+        if (existing && existing.enabled !== false)
+            SettingsData.updateDesktopWidgetInstance(existing.id, {
+                enabled: false
+            });
+    }
+
+    function ensureLockScreenWidget() {
+        const existing = root.lockScreenWidget();
+        if (existing) {
+            if (existing.enabled === false)
+                SettingsData.updateDesktopWidgetInstance(existing.id, {
+                    enabled: true
+                });
+            return;
+        }
+        const instance = SettingsData.createDesktopWidgetInstance(root.pluginId, "Pomodoro", {}, "lockScreenWidgetInstances");
+        if (!instance?.id)
+            return;
+        // Start left of the centred password field. Lock widgets sync positions across
+        // screens as fractions of the screen, so size the offset for the narrowest one.
+        const size = 280;
+        let narrowest = 0;
+        for (const screen of Quickshell.screens)
+            narrowest = narrowest > 0 ? Math.min(narrowest, screen.width) : screen.width;
+        const authHalfWidth = 220;
+        const gap = 32;
+        SessionData.updateDesktopWidgetInstancePosition(instance.id, "_synced", {
+            x: -(authHalfWidth + gap + size / 2) / (narrowest || 1920),
+            y: 0,
+            anchorX: "center",
+            anchorY: "center",
+            width: size,
+            height: size
+        });
+    }
+
+    // Lock the screen when a break starts running, so the break actually happens.
+    // Unlocking works as usual; the lock screen only shows the countdown.
+    function requestBreakLock(quiet) {
+        if (!root.lockOnBreak)
+            return;
+        if (root.showOnLockScreen)
+            root.ensureLockScreenWidget();
+        if (root.lockDelay > 0) {
+            if (!quiet)
+                Quickshell.execDetached(["dms", "notify", "--urgency", "normal", "Break time", "Locking the screen in " + root.lockDelay + " seconds"]);
+            breakLockTimer.restart();
+        } else {
+            root.lockScreen();
+        }
+    }
+
+    function lockScreen() {
+        Quickshell.execDetached(["dms", "ipc", "call", "lock", "lock"]);
+    }
+
+    Timer {
+        id: breakLockTimer
+        interval: root.lockDelay * 1000
+        repeat: false
+        onTriggered: {
+            if (globalIsRunning.value && root.isBreak())
+                root.lockScreen();
+        }
+    }
+
+    // ---- Phase prompt: a notification with actions when a session or break ends ----
+
+    property var pendingPrompt: null
+
+    function bumpPhase() {
+        globalPhaseSerial.set(globalPhaseSerial.value + 1);
+    }
+
+    function closePrompt() {
+        root.pendingPrompt = null;
+        if (promptProcess.running)
+            promptProcess.running = false;
+        if (globalPromptId.value > 0) {
+            Quickshell.execDetached(["busctl", "--user", "call", "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "CloseNotification", "u", String(globalPromptId.value)]);
+            globalPromptId.set(0);
+        }
+    }
+
+    // finishedState: the phase that just ended. Shown after unlock if the screen is locked.
+    function showPhasePrompt(finishedState, title, body) {
+        const prompt = {
+            finishedState: finishedState,
+            serial: globalPhaseSerial.value,
+            title: title,
+            body: body
+        };
+        root.closePrompt();
+        if (IdleService.isShellLocked) {
+            root.pendingPrompt = prompt;
+            return;
+        }
+        root.launchPrompt(prompt);
+    }
+
+    function launchPrompt(prompt) {
+        const nextStarted = globalIsRunning.value;
+        const nextLabel = prompt.finishedState === "work" ? "Start break" : "Start work";
+        const extendLabel = prompt.finishedState === "work" ? "+5 min work" : "+5 min break";
+        const cmd = ["dms", "notify", "--urgency", "normal", "--expire-time", "0", "--print-id", prompt.title, prompt.body];
+        if (!nextStarted)
+            cmd.push("-A", "start=" + nextLabel);
+        cmd.push("-A", "extend=" + extendLabel, "-A", "later=" + (nextStarted ? "OK" : "Later"));
+        promptProcess.prompt = prompt;
+        promptProcess.lines = [];
+        promptProcess.command = cmd;
+        Qt.callLater(() => promptProcess.running = true);
+    }
+
+    function handlePromptAction(prompt, action) {
+        globalPromptId.set(0);
+        if (!prompt || prompt.serial !== globalPhaseSerial.value)
+            return;
+        if (action === "start") {
+            if (!globalIsRunning.value)
+                root.toggleTimer();
+        } else if (action === "extend") {
+            root.extendFinished(prompt.finishedState, 5);
+        }
+    }
+
+    // Go back to the phase that just ended and run it for a few more minutes.
+    function extendFinished(state, minutes) {
+        breakLockTimer.stop();
+        if (state === "work") {
+            // Uncount the pomodoro; it is counted again when the extended session ends.
+            globalCompletedPomodoros.set(Math.max(0, globalCompletedPomodoros.value - 1));
+            if (pluginService) {
+                pluginService.savePluginState("dankPomodoroTimer", "completedPomodoros-" + formatDateKey(new Date()), globalCompletedPomodoros.value);
+                loadLast7Days();
+            }
+            if (root.autoSetDND)
+                SessionData.setDoNotDisturb(true);
+        }
+        const configured = state === "work" ? root.workDuration : (state === "shortBreak" ? root.shortBreakDuration : root.longBreakDuration);
+        root.bumpPhase();
+        globalBreakEnded.set(false);
+        globalTimerState.set(state);
+        globalTotalSeconds.set((configured + minutes) * 60);
+        globalRemainingSeconds.set(minutes * 60);
+        globalTimerOwnerId.set(root.instanceId);
+        globalIsRunning.set(true);
+    }
+
+    Connections {
+        target: IdleService
+        function onIsShellLockedChanged() {
+            if (!IdleService.isShellLocked && root.pendingPrompt) {
+                const prompt = root.pendingPrompt;
+                root.pendingPrompt = null;
+                if (prompt.serial === globalPhaseSerial.value)
+                    root.launchPrompt(prompt);
+            }
+        }
+    }
+
+    Process {
+        id: promptProcess
+        property var prompt: null
+        property var lines: []
+        stdout: SplitParser {
+            onRead: line => {
+                const text = line.trim();
+                if (!text)
+                    return;
+                if (promptProcess.lines.length === 0)
+                    globalPromptId.set(parseInt(text, 10) || 0);
+                else
+                    root.handlePromptAction(promptProcess.prompt, text);
+                promptProcess.lines = promptProcess.lines.concat([text]);
+            }
+        }
+    }
 
     Timer {
         id: pomodoroTimer
@@ -204,22 +429,32 @@ PluginComponent {
             }
             if (root.playCompletionSound && SettingsData.soundsEnabled)
                 AudioService.playNormalNotificationSound();
-            Quickshell.execDetached(["dms", "notify", "--urgency", "normal", "Pomodoro Complete", "Time for a " + (isLongBreak ? "long" : "short") + " break!"]);
-
+            // A locked screen needs a running countdown, so lock-on-break always starts the break.
+            const startBreak = root.autoStartBreaks || root.lockOnBreak;
             if (isLongBreak) {
-                root.startLongBreak(root.autoStartBreaks);
+                root.startLongBreak(startBreak, true);
             } else {
-                root.startShortBreak(root.autoStartBreaks);
+                root.startShortBreak(startBreak, true);
             }
+            let body = "Time for a " + (isLongBreak ? "long" : "short") + " break!";
+            if (startBreak && root.lockOnBreak)
+                body += root.lockDelay > 0 ? " Locking the screen in " + root.lockDelay + " seconds." : " Locking the screen.";
+            root.showPhasePrompt("work", "Pomodoro Complete", body);
         } else {
             if (root.playCompletionSound && SettingsData.soundsEnabled)
                 AudioService.playNormalNotificationSound();
-            Quickshell.execDetached(["dms", "notify", "--urgency", "normal", "Break Complete", "Ready for another pomodoro?"]);
+            const finished = globalTimerState.value;
             root.startWork(root.autoStartPomodoros);
+            globalBreakEnded.set(!root.autoStartPomodoros);
+            root.showPhasePrompt(finished, "Break Complete", "Ready for another pomodoro?");
         }
     }
 
     function startWork(autoStart) {
+        root.closePrompt();
+        root.bumpPhase();
+        breakLockTimer.stop();
+        globalBreakEnded.set(false);
         globalTimerState.set("work");
         globalTotalSeconds.set(root.workDuration * 60);
         globalRemainingSeconds.set(globalTotalSeconds.value);
@@ -233,10 +468,13 @@ PluginComponent {
         globalIsRunning.set(autoStart ?? false);
     }
 
-    function startShortBreak(autoStart) {
+    function startShortBreak(autoStart, quietLock) {
+        root.closePrompt();
+        root.bumpPhase();
         if (globalTimerState.value === "work" && root.autoSetDND) {
             SessionData.setDoNotDisturb(false);
         }
+        globalBreakEnded.set(false);
         globalTimerState.set("shortBreak");
         globalTotalSeconds.set(root.shortBreakDuration * 60);
         globalRemainingSeconds.set(globalTotalSeconds.value);
@@ -244,12 +482,17 @@ PluginComponent {
             globalTimerOwnerId.set(root.instanceId);
         }
         globalIsRunning.set(autoStart ?? false);
+        if (autoStart)
+            root.requestBreakLock(quietLock);
     }
 
-    function startLongBreak(autoStart) {
+    function startLongBreak(autoStart, quietLock) {
+        root.closePrompt();
+        root.bumpPhase();
         if (globalTimerState.value === "work" && root.autoSetDND) {
             SessionData.setDoNotDisturb(false);
         }
+        globalBreakEnded.set(false);
         globalTimerState.set("longBreak");
         globalTotalSeconds.set(root.longBreakDuration * 60);
         globalRemainingSeconds.set(globalTotalSeconds.value);
@@ -257,23 +500,48 @@ PluginComponent {
             globalTimerOwnerId.set(root.instanceId);
         }
         globalIsRunning.set(autoStart ?? false);
+        if (autoStart)
+            root.requestBreakLock(quietLock);
     }
 
     function toggleTimer() {
+        root.closePrompt();
+        root.bumpPhase();
         if (!globalIsRunning.value) {
             globalTimerOwnerId.set(root.instanceId);
         }
         globalIsRunning.set(!globalIsRunning.value);
+        globalBreakEnded.set(false);
         if (root.autoSetDND && globalTimerState.value === "work") {
             SessionData.setDoNotDisturb(globalIsRunning.value);
         }
+        if (root.isBreak()) {
+            if (globalIsRunning.value)
+                root.requestBreakLock();
+            else
+                breakLockTimer.stop();
+        }
+    }
+
+    // Shorten or extend only the session in progress; configured durations stay as they are.
+    function adjustSession(minutes) {
+        const remaining = globalRemainingSeconds.value;
+        const newRemaining = Math.max(1, remaining + minutes * 60);
+        globalTotalSeconds.set(Math.max(newRemaining, globalTotalSeconds.value + newRemaining - remaining));
+        globalRemainingSeconds.set(newRemaining);
     }
 
     function resetTimer() {
+        root.closePrompt();
+        root.bumpPhase();
         globalIsRunning.set(false);
+        breakLockTimer.stop();
         if (root.autoSetDND && globalTimerState.value === "work") {
             SessionData.setDoNotDisturb(false);
         }
+        // Also undoes one-off adjustments to the session.
+        const minutes = globalTimerState.value === "work" ? root.workDuration : (globalTimerState.value === "shortBreak" ? root.shortBreakDuration : root.longBreakDuration);
+        globalTotalSeconds.set(minutes * 60);
         globalRemainingSeconds.set(globalTotalSeconds.value);
     }
 
@@ -323,6 +591,11 @@ PluginComponent {
         function startLongBreak(): string {
             root.startLongBreak(true);
             return "POMODORO_LONG_BREAK_STARTED";
+        }
+
+        function adjustTime(minutes: int): string {
+            root.adjustSession(minutes);
+            return root.formatTime(globalRemainingSeconds.value);
         }
 
         target: "pomodoroTimer"
@@ -418,6 +691,20 @@ PluginComponent {
             id: popout
 
             headerText: "Pomodoro Timer"
+
+            headerActions: Component {
+                DActionButton {
+                    iconName: "settings"
+                    iconColor: Theme.surfaceVariantText
+                    buttonSize: 28
+                    tooltipText: "Settings"
+                    tooltipSide: "bottom"
+                    onClicked: {
+                        root.closePopout();
+                        PopoutService.openSettingsWithTab("plugin:" + root.pluginId);
+                    }
+                }
+            }
             detailsText: {
                 if (globalTimerState.value === "work")
                     return "Focus session • " + globalCompletedPomodoros.value + " completed";
@@ -563,32 +850,70 @@ PluginComponent {
                         color: Theme.surfaceVariantText
                     }
 
-                    Row {
-                        id: quickActionsRow
+                    Column {
+                        id: quickActionsGrid
                         width: parent.width
                         spacing: Theme.spacingS
 
-                        property real buttonWidth: (width - spacing * 2) / 3
+                        property real buttonWidth: (width - spacing) / 2
+                        property bool adjustOpen: false
 
-                        DButton {
-                            text: "Work"
-                            iconName: "work"
-                            width: quickActionsRow.buttonWidth
-                            onClicked: root.startWork(false)
+                        Row {
+                            spacing: Theme.spacingS
+
+                            DButton {
+                                text: "Adjust Session"
+                                iconName: quickActionsGrid.adjustOpen ? "close" : "more_time"
+                                variant: quickActionsGrid.adjustOpen ? "tonal" : "filled"
+                                width: quickActionsGrid.buttonWidth
+                                onClicked: quickActionsGrid.adjustOpen = !quickActionsGrid.adjustOpen
+                            }
+
+                            DButton {
+                                text: "Work"
+                                iconName: "work"
+                                width: quickActionsGrid.buttonWidth
+                                onClicked: root.startWork(false)
+                            }
                         }
 
-                        DButton {
-                            text: "Short Break"
-                            iconName: "coffee"
-                            width: quickActionsRow.buttonWidth
-                            onClicked: root.startShortBreak(false)
+                        // One-off change to the session in progress; configured durations are untouched.
+                        Row {
+                            id: adjustRow
+                            width: parent.width
+                            spacing: Theme.spacingS
+                            visible: quickActionsGrid.adjustOpen
+
+                            Repeater {
+                                model: [-5, -1, 1, 5]
+
+                                DButton {
+                                    required property int modelData
+                                    variant: "tonal"
+                                    text: (modelData > 0 ? "+" : "−") + Math.abs(modelData) + " min"
+                                    width: (adjustRow.width - adjustRow.spacing * 3) / 4
+                                    enabled: modelData > 0 || globalRemainingSeconds.value > 1
+                                    onClicked: root.adjustSession(modelData)
+                                }
+                            }
                         }
 
-                        DButton {
-                            text: "Long Break"
-                            iconName: "weekend"
-                            width: quickActionsRow.buttonWidth
-                            onClicked: root.startLongBreak(false)
+                        Row {
+                            spacing: Theme.spacingS
+
+                            DButton {
+                                text: "Long Break"
+                                iconName: "weekend"
+                                width: quickActionsGrid.buttonWidth
+                                onClicked: root.startLongBreak(false)
+                            }
+
+                            DButton {
+                                text: "Short Break"
+                                iconName: "coffee"
+                                width: quickActionsGrid.buttonWidth
+                                onClicked: root.startShortBreak(false)
+                            }
                         }
                     }
                 }
