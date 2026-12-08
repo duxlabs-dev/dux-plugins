@@ -12,7 +12,7 @@ Allows for creating multiple widgets that execute custom script actions on click
 
 <img width="488" height="638" alt="image" src="https://github.com/user-attachments/assets/36b44c32-69b5-49c9-97d2-87f530e4b7fd" />
 
-### [Dank Pomodoro Timer](./DankPomodoroTimer)
+### [Dux Pomodoro Timer](./DankPomodoroTimer)
 
 A timer that is intended to improve productivity using the [Pomodoro technique](https://en.wikipedia.org/wiki/Pomodoro_Technique).
 

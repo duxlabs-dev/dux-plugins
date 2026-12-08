@@ -147,7 +147,7 @@ PluginSettings {
             spacing: Theme.spacingM
 
             StyledText {
-                text: "Break Lock"
+                text: "Lock Screen"
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Font.Medium
                 color: Theme.surfaceText
@@ -157,7 +157,7 @@ PluginSettings {
                 id: lockOnBreakToggle
                 settingKey: "lockOnBreak"
                 label: "Lock Screen During Breaks"
-                description: "Lock the screen when a break starts and show the countdown on the lock screen. Breaks start automatically after a work session. You can still log in at any time."
+                description: "Lock the screen when a break starts. Breaks start automatically after a work session. You can still log in at any time."
                 defaultValue: false
             }
 
@@ -171,13 +171,11 @@ PluginSettings {
                 visible: lockOnBreakToggle.value
             }
 
-            StyledText {
-                width: parent.width
-                text: "The countdown is added to the lock screen the first time a break locks it. Move or resize it under Lock Screen settings."
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.surfaceVariantText
-                wrapMode: Text.WordWrap
-                visible: lockOnBreakToggle.value
+            ToggleSetting {
+                settingKey: "showOnLockScreen"
+                label: "Show Timer on Lock Screen"
+                description: "Show the countdown on the lock screen during breaks and running sessions. Move or resize it under Lock Screen settings."
+                defaultValue: true
             }
         }
     }

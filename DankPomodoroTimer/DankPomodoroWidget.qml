@@ -23,6 +23,15 @@ PluginComponent {
     property bool showBarText: pluginData.showBarText ?? true
     property bool playCompletionSound: pluginData.playCompletionSound ?? true
     property bool lockOnBreak: pluginData.lockOnBreak ?? false
+    property bool showOnLockScreen: pluginData.showOnLockScreen ?? true
+
+    // Only reacts to changes, so updating the plugin never adds a lock screen widget by itself.
+    onShowOnLockScreenChanged: {
+        if (showOnLockScreen)
+            ensureLockScreenWidget();
+        else
+            hideLockScreenWidget();
+    }
     property int lockDelay: {
         const configured = parseInt(pluginData.lockDelay, 10);
         return configured >= 0 ? configured : 10;
@@ -189,10 +198,27 @@ PluginComponent {
         return globalTimerState.value === "shortBreak" || globalTimerState.value === "longBreak";
     }
 
+    function lockScreenWidget() {
+        return (SettingsData.lockScreenWidgetInstances || []).find(inst => inst.widgetType === root.pluginId) ?? null;
+    }
+
+    function hideLockScreenWidget() {
+        const existing = root.lockScreenWidget();
+        if (existing && existing.enabled !== false)
+            SettingsData.updateDesktopWidgetInstance(existing.id, {
+                enabled: false
+            });
+    }
+
     function ensureLockScreenWidget() {
-        const instances = SettingsData.lockScreenWidgetInstances || [];
-        if (instances.some(inst => inst.widgetType === root.pluginId))
+        const existing = root.lockScreenWidget();
+        if (existing) {
+            if (existing.enabled === false)
+                SettingsData.updateDesktopWidgetInstance(existing.id, {
+                    enabled: true
+                });
             return;
+        }
         const instance = SettingsData.createDesktopWidgetInstance(root.pluginId, "Pomodoro", {}, "lockScreenWidgetInstances");
         if (!instance?.id)
             return;
@@ -219,7 +245,8 @@ PluginComponent {
     function requestBreakLock() {
         if (!root.lockOnBreak)
             return;
-        root.ensureLockScreenWidget();
+        if (root.showOnLockScreen)
+            root.ensureLockScreenWidget();
         if (root.lockDelay > 0) {
             Quickshell.execDetached(["dms", "notify", "--urgency", "normal", "Break time", "Locking the screen in " + root.lockDelay + " seconds"]);
             breakLockTimer.restart();
@@ -358,12 +385,23 @@ PluginComponent {
         }
     }
 
+    // Shorten or extend only the session in progress; configured durations stay as they are.
+    function adjustSession(minutes) {
+        const remaining = globalRemainingSeconds.value;
+        const newRemaining = Math.max(1, remaining + minutes * 60);
+        globalTotalSeconds.set(Math.max(newRemaining, globalTotalSeconds.value + newRemaining - remaining));
+        globalRemainingSeconds.set(newRemaining);
+    }
+
     function resetTimer() {
         globalIsRunning.set(false);
         breakLockTimer.stop();
         if (root.autoSetDND && globalTimerState.value === "work") {
             SessionData.setDoNotDisturb(false);
         }
+        // Also undoes one-off adjustments to the session.
+        const minutes = globalTimerState.value === "work" ? root.workDuration : (globalTimerState.value === "shortBreak" ? root.shortBreakDuration : root.longBreakDuration);
+        globalTotalSeconds.set(minutes * 60);
         globalRemainingSeconds.set(globalTotalSeconds.value);
     }
 
@@ -413,6 +451,11 @@ PluginComponent {
         function startLongBreak(): string {
             root.startLongBreak(true);
             return "POMODORO_LONG_BREAK_STARTED";
+        }
+
+        function adjustTime(minutes: int): string {
+            root.adjustSession(minutes);
+            return root.formatTime(globalRemainingSeconds.value);
         }
 
         target: "pomodoroTimer"
@@ -653,6 +696,36 @@ PluginComponent {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.resetTimer()
+                        }
+                    }
+                }
+
+                Column {
+                    width: parent.width
+                    spacing: Theme.spacingS
+
+                    StyledText {
+                        text: "Adjust This Session"
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.surfaceVariantText
+                    }
+
+                    Row {
+                        id: adjustRow
+                        width: parent.width
+                        spacing: Theme.spacingS
+
+                        Repeater {
+                            model: [-5, -1, 1, 5]
+
+                            DButton {
+                                required property int modelData
+                                variant: "tonal"
+                                text: (modelData > 0 ? "+" : "−") + Math.abs(modelData) + " min"
+                                width: (adjustRow.width - adjustRow.spacing * 3) / 4
+                                enabled: modelData > 0 || globalRemainingSeconds.value > 1
+                                onClicked: root.adjustSession(modelData)
+                            }
                         }
                     }
                 }
