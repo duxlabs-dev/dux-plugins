@@ -194,16 +194,24 @@ PluginComponent {
         if (instances.some(inst => inst.widgetType === root.pluginId))
             return;
         const instance = SettingsData.createDesktopWidgetInstance(root.pluginId, "Pomodoro", {}, "lockScreenWidgetInstances");
-        // Start top-centre, clear of the password field. Lock widgets sync positions
-        // across screens, so offsets are fractions of the screen.
-        if (instance?.id)
-            SessionData.updateDesktopWidgetInstancePosition(instance.id, "_synced", {
-                x: 0,
-                y: 0.12,
-                anchorX: "center",
-                width: 280,
-                height: 280
-            });
+        if (!instance?.id)
+            return;
+        // Start left of the centred password field. Lock widgets sync positions across
+        // screens as fractions of the screen, so size the offset for the narrowest one.
+        const size = 280;
+        let narrowest = 0;
+        for (const screen of Quickshell.screens)
+            narrowest = narrowest > 0 ? Math.min(narrowest, screen.width) : screen.width;
+        const authHalfWidth = 220;
+        const gap = 32;
+        SessionData.updateDesktopWidgetInstancePosition(instance.id, "_synced", {
+            x: -(authHalfWidth + gap + size / 2) / (narrowest || 1920),
+            y: 0,
+            anchorX: "center",
+            anchorY: "center",
+            width: size,
+            height: size
+        });
     }
 
     // Lock the screen when a break starts running, so the break actually happens.
