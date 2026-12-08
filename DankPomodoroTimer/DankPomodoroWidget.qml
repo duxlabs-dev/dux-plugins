@@ -705,15 +705,56 @@ PluginComponent {
                     spacing: Theme.spacingS
 
                     StyledText {
-                        text: "Adjust This Session"
+                        text: "Quick Actions"
                         font.pixelSize: Theme.fontSizeSmall
                         color: Theme.surfaceVariantText
                     }
 
+                    Grid {
+                        id: quickActionsGrid
+                        width: parent.width
+                        columns: 2
+                        spacing: Theme.spacingS
+
+                        property real buttonWidth: (width - spacing) / 2
+                        property bool adjustOpen: false
+
+                        DButton {
+                            text: "Adjust Session"
+                            iconName: quickActionsGrid.adjustOpen ? "close" : "more_time"
+                            variant: quickActionsGrid.adjustOpen ? "tonal" : "filled"
+                            width: quickActionsGrid.buttonWidth
+                            onClicked: quickActionsGrid.adjustOpen = !quickActionsGrid.adjustOpen
+                        }
+
+                        DButton {
+                            text: "Work"
+                            iconName: "work"
+                            width: quickActionsGrid.buttonWidth
+                            onClicked: root.startWork(false)
+                        }
+
+                        DButton {
+                            text: "Long Break"
+                            iconName: "weekend"
+                            width: quickActionsGrid.buttonWidth
+                            onClicked: root.startLongBreak(false)
+                        }
+
+                        DButton {
+                            text: "Short Break"
+                            iconName: "coffee"
+                            width: quickActionsGrid.buttonWidth
+                            onClicked: root.startShortBreak(false)
+                        }
+                    }
+
+                    // One-off change to the session in progress; configured durations are untouched.
                     Row {
                         id: adjustRow
                         width: parent.width
                         spacing: Theme.spacingS
+                        visible: quickActionsGrid.adjustOpen
 
                         Repeater {
                             model: [-5, -1, 1, 5]
@@ -726,46 +767,6 @@ PluginComponent {
                                 enabled: modelData > 0 || globalRemainingSeconds.value > 1
                                 onClicked: root.adjustSession(modelData)
                             }
-                        }
-                    }
-                }
-
-                Column {
-                    width: parent.width
-                    spacing: Theme.spacingS
-
-                    StyledText {
-                        text: "Quick Actions"
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
-                    }
-
-                    Row {
-                        id: quickActionsRow
-                        width: parent.width
-                        spacing: Theme.spacingS
-
-                        property real buttonWidth: (width - spacing * 2) / 3
-
-                        DButton {
-                            text: "Work"
-                            iconName: "work"
-                            width: quickActionsRow.buttonWidth
-                            onClicked: root.startWork(false)
-                        }
-
-                        DButton {
-                            text: "Short Break"
-                            iconName: "coffee"
-                            width: quickActionsRow.buttonWidth
-                            onClicked: root.startShortBreak(false)
-                        }
-
-                        DButton {
-                            text: "Long Break"
-                            iconName: "weekend"
-                            width: quickActionsRow.buttonWidth
-                            onClicked: root.startLongBreak(false)
                         }
                     }
                 }
