@@ -710,62 +710,69 @@ PluginComponent {
                         color: Theme.surfaceVariantText
                     }
 
-                    Grid {
+                    Column {
                         id: quickActionsGrid
                         width: parent.width
-                        columns: 2
                         spacing: Theme.spacingS
 
                         property real buttonWidth: (width - spacing) / 2
                         property bool adjustOpen: false
 
-                        DButton {
-                            text: "Adjust Session"
-                            iconName: quickActionsGrid.adjustOpen ? "close" : "more_time"
-                            variant: quickActionsGrid.adjustOpen ? "tonal" : "filled"
-                            width: quickActionsGrid.buttonWidth
-                            onClicked: quickActionsGrid.adjustOpen = !quickActionsGrid.adjustOpen
-                        }
-
-                        DButton {
-                            text: "Work"
-                            iconName: "work"
-                            width: quickActionsGrid.buttonWidth
-                            onClicked: root.startWork(false)
-                        }
-
-                        DButton {
-                            text: "Long Break"
-                            iconName: "weekend"
-                            width: quickActionsGrid.buttonWidth
-                            onClicked: root.startLongBreak(false)
-                        }
-
-                        DButton {
-                            text: "Short Break"
-                            iconName: "coffee"
-                            width: quickActionsGrid.buttonWidth
-                            onClicked: root.startShortBreak(false)
-                        }
-                    }
-
-                    // One-off change to the session in progress; configured durations are untouched.
-                    Row {
-                        id: adjustRow
-                        width: parent.width
-                        spacing: Theme.spacingS
-                        visible: quickActionsGrid.adjustOpen
-
-                        Repeater {
-                            model: [-5, -1, 1, 5]
+                        Row {
+                            spacing: Theme.spacingS
 
                             DButton {
-                                required property int modelData
-                                variant: "tonal"
-                                text: (modelData > 0 ? "+" : "−") + Math.abs(modelData) + " min"
-                                width: (adjustRow.width - adjustRow.spacing * 3) / 4
-                                enabled: modelData > 0 || globalRemainingSeconds.value > 1
-                                onClicked: root.adjustSession(modelData)
+                                text: "Adjust Session"
+                                iconName: quickActionsGrid.adjustOpen ? "close" : "more_time"
+                                variant: quickActionsGrid.adjustOpen ? "tonal" : "filled"
+                                width: quickActionsGrid.buttonWidth
+                                onClicked: quickActionsGrid.adjustOpen = !quickActionsGrid.adjustOpen
+                            }
+
+                            DButton {
+                                text: "Work"
+                                iconName: "work"
+                                width: quickActionsGrid.buttonWidth
+                                onClicked: root.startWork(false)
+                            }
+                        }
+
+                        // One-off change to the session in progress; configured durations are untouched.
+                        Row {
+                            id: adjustRow
+                            width: parent.width
+                            spacing: Theme.spacingS
+                            visible: quickActionsGrid.adjustOpen
+
+                            Repeater {
+                                model: [-5, -1, 1, 5]
+
+                                DButton {
+                                    required property int modelData
+                                    variant: "tonal"
+                                    text: (modelData > 0 ? "+" : "−") + Math.abs(modelData) + " min"
+                                    width: (adjustRow.width - adjustRow.spacing * 3) / 4
+                                    enabled: modelData > 0 || globalRemainingSeconds.value > 1
+                                    onClicked: root.adjustSession(modelData)
+                                }
+                            }
+                        }
+
+                        Row {
+                            spacing: Theme.spacingS
+
+                            DButton {
+                                text: "Long Break"
+                                iconName: "weekend"
+                                width: quickActionsGrid.buttonWidth
+                                onClicked: root.startLongBreak(false)
+                            }
+
+                            DButton {
+                                text: "Short Break"
+                                iconName: "coffee"
+                                width: quickActionsGrid.buttonWidth
+                                onClicked: root.startShortBreak(false)
                             }
                         }
                     }
