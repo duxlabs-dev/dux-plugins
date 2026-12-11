@@ -1,6 +1,6 @@
 {
   "Content copied": {
-    "Content copied": "Inhalt kopiert"
+    "Content copied": "Content kopiert"
   },
   "Copied GIF": {
     "Copied GIF": "GIF kopiert"
@@ -15,7 +15,7 @@
     "Copied to clipboard": "In Zwischenablage kopiert"
   },
   "Copy Content": {
-    "Copy Content": "Inhalt kopieren"
+    "Copy Content": "Content kopieren"
   },
   "Loading trending...": {
     "Loading trending...": "Trends werden geladen ..."
@@ -30,15 +30,15 @@
     "Paste": "Einfügen"
   },
   "Searching...": {
-    "Searching...": "Suchen ..."
+    "Searching...": "Wird gesucht ..."
   },
   "Shift+Enter to paste": {
-    "Shift+Enter to paste": "Umschalt+Eingabe zum Einfügen"
+    "Shift+Enter to paste": "Umschalt+Enter zum Einfügen"
   },
   "Trending GIFs": {
-    "Trending GIFs": "Beliebte GIF's"
+    "Trending GIFs": "Trendige GIF's"
   },
   "Try a different search": {
-    "Try a different search": "Versuchen Sie eine andere Suche"
+    "Try a different search": "Probieren Sie eine andere Suche"
   }
 }
