@@ -1,0 +1,37 @@
+--- /usr/share/quickshell/dms/Modules/Notepad/Notepad.qml	2026-11-08 10:46:16.000000000 -0500
++++ Modules/Notepad/Notepad.qml	2026-12-13 12:49:00.050983254 -0500
+@@ -440,17 +440,18 @@
+         }
+     }
+ 
+-    Column {
++    Item {
++        id: mainArea
+         anchors.top: conflictBanner.bottom
+         anchors.topMargin: root.conflictBannerVisible ? Theme.spacingM : 0
+         anchors.left: parent.left
+         anchors.right: parent.right
+         anchors.bottom: parent.bottom
+-        spacing: Theme.spacingM
+ 
+         NotepadTabs {
+-            id: tabBar
+-            width: parent.width
++            id: tabRail
++            width: Math.max(180, Math.min(300, mainArea.width * 0.32))
++            height: mainArea.height
+             contentLoaded: textEditor.contentLoaded
+ 
+             onTabSwitched: tabIndex => {
+@@ -468,8 +469,9 @@
+ 
+         NotepadTextEditor {
+             id: textEditor
+-            width: parent.width
+-            height: parent.height - tabBar.height - Theme.spacingM * 2
++            x: tabRail.width + Theme.spacingM
++            width: mainArea.width - tabRail.width - Theme.spacingM
++            height: mainArea.height
+             inPopout: root.inPopout
+             surfaceVisible: root.surfaceVisible
+ 
