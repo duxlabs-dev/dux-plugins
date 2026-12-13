@@ -1,6 +1,6 @@
 # DankKDEConnect / Phone Connect Plugin
 
-Connect your phone to your desktop. Supports both KDE Connect and Valent backends.
+Connect your phone to your desktop. Supports KDE Connect, Valent and Dux Connect backends.
 
 ## Requirements
 
@@ -88,6 +88,23 @@ environment {
 spawn-at-startup "systemctl" "--user" "import-environment" "SSH_AUTH_SOCK"
 spawn-at-startup "valent" "--gapplication-service"
 ```
+
+### For Dux Connect
+
+**Packages:**
+
+- `dconnect` - the Dux Connect app and engine
+- `sshfs` or `gvfs` - for file browsing
+
+**Start the engine:**
+
+```bash
+systemctl --user enable --now dconnect
+# or run the app, which starts the engine with its window:
+dconnect
+```
+
+The plugin talks to the engine over `$XDG_RUNTIME_DIR/dconnect.sock` (override with `DCONNECT_SOCKET`). With Dux Connect as the preferred backend, the plugin starts `dconnect daemon` when no engine is running. "Open App" in the SMS form opens the Dux Connect window on its messages pane.
 
 ## Phone Setup
 

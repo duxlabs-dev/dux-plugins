@@ -54,6 +54,31 @@ PluginComponent {
         implicitWidth: pillGrid.implicitWidth
         implicitHeight: pillGrid.implicitHeight
 
+        DropArea {
+            id: dropArea
+
+            property bool dragActive: false
+
+            anchors.fill: parent
+            anchors.margins: -Theme.spacingM
+            onEntered: drag => {
+                dragActive = drag.hasUrls && root.reachable;
+                if (dragActive)
+                    drag.accept();
+                else
+                    drag.ignore();
+            }
+            onExited: dragActive = false
+            onDropped: drop => {
+                dragActive = false;
+                if (!drop.hasUrls || !root.reachable)
+                    return;
+                for (const url of drop.urls)
+                    PhoneConnectService.shareFile(PhoneConnectService.selectedDeviceId, url.toString());
+                drop.accept();
+            }
+        }
+
         ClippingRectangle {
             anchors.centerIn: parent
             width: pill.basePill?.visualWidth ?? 0
@@ -81,15 +106,15 @@ PluginComponent {
 
             DIcon {
                 id: pillIcon
-                name: root.reachable ? "smartphone" : "phonelink_off"
+                name: dropArea.dragActive ? "share" : root.reachable ? "smartphone" : "phonelink_off"
                 size: pill.vertical ? root.iconSizeLarge : root.iconSize
-                color: root.charging ? Theme.primary : Theme.widgetIconColor
+                color: root.charging || dropArea.dragActive ? Theme.primary : Theme.widgetIconColor
 
                 DIcon {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     anchors.rightMargin: -Theme.spacingXXS
-                    visible: root.charging
+                    visible: root.charging && !dropArea.dragActive
                     name: "bolt"
                     size: pillIcon.size / 2
                     color: Theme.primary

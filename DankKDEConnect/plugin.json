@@ -1,7 +1,7 @@
 {
     "id": "dankKDEConnect",
     "name": "Phone Connect",
-    "description": "Control connected devices via KDE Connect or Valent - view battery, send files, find phone, and more",
+    "description": "Control connected devices via KDE Connect, Valent or Dux Connect - view battery, send files, find phone, and more",
     "version": "3.1.0",
     "license": "MIT",
     "author": "Dux Labs",

@@ -6,6 +6,8 @@ import Quickshell
 import Quickshell.Io
 import qs.Common
 import qs.Services
+// qs.Services also exports the native DMS DuxConnectService, qualify local services
+import "." as LocalServices
 
 Singleton {
     id: root
@@ -13,12 +15,14 @@ Singleton {
     enum Backend {
         None,
         KDEConnect,
-        Valent
+        Valent,
+        DuxConnect
     }
 
     readonly property string pluginId: "dankKDEConnect"
 
-    property int preferredBackend: PhoneConnectService.Backend.KDEConnect
+    readonly property int preferredBackend: backendFromName(settings.preferredBackend ?? "")
+    onPreferredBackendChanged: detectBackend()
     property int activeBackend: PhoneConnectService.Backend.None
 
     readonly property bool available: activeBackend !== PhoneConnectService.Backend.None
@@ -48,6 +52,8 @@ Singleton {
             return KDEConnectService.isDuxConnect ? "Dux Connect" : "KDE Connect";
         case PhoneConnectService.Backend.Valent:
             return "Valent";
+        case PhoneConnectService.Backend.DuxConnect:
+            return "Dux Connect";
         default:
             return "Phone Connect";
         }
@@ -88,11 +94,14 @@ Singleton {
     property bool _preferredWasUsable: false
     property var _imagesByPath: ({})
 
-    readonly property var _backendBusNames: ["org.kde.kdeconnect", "ca.andyholmes.Valent"]
+    readonly property string _duxBusName: "dev.duxlabs.connect.daemon"
+    readonly property var _backendBusNames: ["org.kde.kdeconnect", "ca.andyholmes.Valent", _duxBusName]
 
     Component.onCompleted: {
         if (DMSService.subscribeConnected)
             resync();
+        else
+            detectBackend();
     }
 
     onHideUnpairedDevicesChanged: syncDeviceIds()
@@ -204,6 +213,9 @@ Singleton {
             case "ca.andyholmes.Valent":
                 ValentService.checkAvailability();
                 break;
+            case root._duxBusName:
+                LocalServices.DuxConnectService.engineRunning = !!data.body?.[2];
+                break;
             }
             root.detectBackend();
         }
@@ -211,10 +223,19 @@ Singleton {
 
     // Daemons before the match-ownership fix drop every dbus match when the shell re-dials its subscribe socket.
     function resync() {
-        if (!DMSService.capabilities.includes("dbus"))
-            return;
-        watchBusNames();
+        if (DMSService.capabilities.includes("dbus")) {
+            watchBusNames();
+            checkDuxEngine();
+        }
         detectBackend();
+    }
+
+    function checkDuxEngine() {
+        DMSService.dbusListNames("session", function (response) {
+            if (response.error)
+                return;
+            LocalServices.DuxConnectService.engineRunning = (response.result?.names || []).includes(root._duxBusName);
+        });
     }
 
     function watchBusNames() {
@@ -251,45 +272,114 @@ Singleton {
         }
     }
 
-    function detectBackend() {
-        if (!DMSService.isConnected)
+    // Dux Connect turns available after its socket handshake, not on the bus name change
+    Connections {
+        target: LocalServices.DuxConnectService
+
+        function onAvailableChanged() {
+            root.detectBackend();
+        }
+    }
+
+    property int _detectionGeneration: 0
+
+    function backendFromName(name) {
+        switch (name) {
+        case "Valent":
+            return PhoneConnectService.Backend.Valent;
+        case "Dux Connect":
+        case "DankConnect": // value saved by pre-rebrand alpha builds
+            return PhoneConnectService.Backend.DuxConnect;
+        default:
+            return PhoneConnectService.Backend.KDEConnect;
+        }
+    }
+
+    function activateBackend(newBackend) {
+        if (newBackend === activeBackend)
             return;
+        activeBackend = newBackend;
+        switch (activeBackend) {
+        case PhoneConnectService.Backend.KDEConnect:
+            _backend = KDEConnectService;
+            break;
+        case PhoneConnectService.Backend.Valent:
+            _backend = ValentService;
+            break;
+        case PhoneConnectService.Backend.DuxConnect:
+            _backend = LocalServices.DuxConnectService;
+            break;
+        default:
+            _backend = null;
+        }
+        syncDeviceIds();
+    }
+
+    function detectBackend() {
+        _detectionGeneration++;
+        const generation = _detectionGeneration;
+        const hasDuxConnect = LocalServices.DuxConnectService.available;
+
+        if (preferredBackend === PhoneConnectService.Backend.DuxConnect && !hasDuxConnect)
+            LocalServices.DuxConnectService.launch();
+
+        if (preferredBackend === PhoneConnectService.Backend.DuxConnect && hasDuxConnect) {
+            activateBackend(PhoneConnectService.Backend.DuxConnect);
+            return;
+        }
+
+        if (!DMSService.isConnected || !DMSService.capabilities.includes("dbus")) {
+            activateBackend(hasDuxConnect ? PhoneConnectService.Backend.DuxConnect : PhoneConnectService.Backend.None);
+            return;
+        }
 
         DMSService.dbusListNames("session", function (response) {
-            if (response.error)
+            if (generation !== root._detectionGeneration)
                 return;
 
-            const names = response.result?.names || [];
+            const names = response.error ? [] : (response.result?.names || []);
             const hasKDE = names.includes("org.kde.kdeconnect");
             const hasValent = names.includes("ca.andyholmes.Valent");
-
-            let newBackend = PhoneConnectService.Backend.None;
-
-            if (preferredBackend === PhoneConnectService.Backend.KDEConnect && hasKDE) {
-                newBackend = PhoneConnectService.Backend.KDEConnect;
-            } else if (preferredBackend === PhoneConnectService.Backend.Valent && hasValent) {
-                newBackend = PhoneConnectService.Backend.Valent;
-            } else if (hasKDE) {
-                newBackend = PhoneConnectService.Backend.KDEConnect;
-            } else if (hasValent) {
-                newBackend = PhoneConnectService.Backend.Valent;
-            }
-
-            if (newBackend === activeBackend)
+            if (!hasKDE || !names.includes(root._duxBusName)) {
+                root._selectDetected(hasKDE, hasValent);
                 return;
-            activeBackend = newBackend;
-            switch (activeBackend) {
-            case PhoneConnectService.Backend.KDEConnect:
-                _backend = KDEConnectService;
-                break;
-            case PhoneConnectService.Backend.Valent:
-                _backend = ValentService;
-                break;
-            default:
-                _backend = null;
             }
-            syncDeviceIds();
+            // org.kde.kdeconnect may be dux-connect's compatibility facade;
+            // matching bus-name owners means the same daemon, and the native
+            // socket backend is the richer surface for it.
+            DMSService.dbusCall("session", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner", ["org.kde.kdeconnect"], function (kdeOwner) {
+                if (generation !== root._detectionGeneration)
+                    return;
+                DMSService.dbusCall("session", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner", [root._duxBusName], function (duxOwner) {
+                    if (generation !== root._detectionGeneration)
+                        return;
+                    const kde = kdeOwner.result?.values?.[0] || "";
+                    const dux = duxOwner.result?.values?.[0] || "";
+                    root._selectDetected(!kde || kde !== dux, hasValent);
+                });
+            });
         });
+    }
+
+    function _selectDetected(hasKDE, hasValent) {
+        const hasDux = LocalServices.DuxConnectService.available;
+        let newBackend = PhoneConnectService.Backend.None;
+
+        if (preferredBackend === PhoneConnectService.Backend.KDEConnect && hasKDE) {
+            newBackend = PhoneConnectService.Backend.KDEConnect;
+        } else if (preferredBackend === PhoneConnectService.Backend.Valent && hasValent) {
+            newBackend = PhoneConnectService.Backend.Valent;
+        } else if (preferredBackend === PhoneConnectService.Backend.DuxConnect && hasDux) {
+            newBackend = PhoneConnectService.Backend.DuxConnect;
+        } else if (hasKDE) {
+            newBackend = PhoneConnectService.Backend.KDEConnect;
+        } else if (hasValent) {
+            newBackend = PhoneConnectService.Backend.Valent;
+        } else if (hasDux) {
+            newBackend = PhoneConnectService.Backend.DuxConnect;
+        }
+
+        activateBackend(newBackend);
     }
 
     function isListed(device) {
@@ -366,10 +456,12 @@ Singleton {
 
     Timer {
         interval: root.stateUpdateInterval * 1000
-        running: root.available && root.stateUpdateInterval > 0
+        readonly property bool pushesDevices: root.activeBackend === PhoneConnectService.Backend.DuxConnect
+        running: root.available && root.stateUpdateInterval > 0 && (!pushesDevices || root.imageViewers > 0)
         repeat: true
         onTriggered: {
-            root.refreshDevices();
+            if (!pushesDevices)
+                root.refreshDevices();
             if (root.imageViewers > 0)
                 root.scanImages();
         }

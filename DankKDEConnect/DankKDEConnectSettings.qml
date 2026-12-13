@@ -14,6 +14,8 @@ PluginSettings {
     pluginId: PhoneConnectService.pluginId
 
     readonly property var deviceTypes: ["phone", "tablet", "laptop", "desktop", "tv"]
+    // in PhoneConnectService.Backend order, starting at KDEConnect
+    readonly property var backendNames: ["KDE Connect", "Valent", "Dux Connect"]
     readonly property var deviceTypeLabels: [I18n.trFor(pluginId, "Phone", "Phone Connect device type"), I18n.trFor(pluginId, "Tablet", "Phone Connect device type"), I18n.trFor(pluginId, "Laptop", "Phone Connect device type"), I18n.trFor(pluginId, "Desktop", "Phone Connect device type"), I18n.trFor(pluginId, "TV", "Phone Connect device type")]
 
     function typeIndex(device) {
@@ -185,7 +187,7 @@ PluginSettings {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - statusIcon.width - statusRefresh.width - parent.spacing * 2
             title: PhoneConnectService.available ? PhoneConnectService.backendName : I18n.trFor(root.pluginId, "Phone Connect Not Available", "Phone Connect unavailable error title")
-            description: PhoneConnectService.available ? PhoneConnectService.announcedName : I18n.trFor(root.pluginId, "Start KDE Connect or Valent to use this plugin", "Phone Connect daemon hint")
+            description: PhoneConnectService.available ? PhoneConnectService.announcedName : I18n.trFor(root.pluginId, "Start Dux Connect, KDE Connect, or Valent to use this plugin", "Phone Connect daemon hint")
         }
 
         DRefreshButton {
@@ -194,6 +196,29 @@ PluginSettings {
             buttonSize: Theme.iconButtonSize
             busy: PhoneConnectService.isRefreshing
             onClicked: PhoneConnectService.refreshDevices()
+        }
+    }
+
+    Row {
+        width: parent.width
+        spacing: Theme.spacingM
+
+        SettingLabel {
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - backendDropdown.width - parent.spacing
+            title: I18n.trFor(root.pluginId, "Preferred Backend", "Phone Connect backend setting")
+            description: I18n.trFor(root.pluginId, "Used whenever it is running.", "Phone Connect backend setting description")
+        }
+
+        DDropdown {
+            id: backendDropdown
+            anchors.verticalCenter: parent.verticalCenter
+            compactMode: true
+            alignPopupRight: true
+            currentValue: root.backendNames[PhoneConnectService.preferredBackend - PhoneConnectService.Backend.KDEConnect]
+            options: root.backendNames
+            optionIcons: ["devices", "devices", "phonelink"]
+            onValueChanged: value => PhoneConnectService.saveSetting("preferredBackend", value)
         }
     }
 
