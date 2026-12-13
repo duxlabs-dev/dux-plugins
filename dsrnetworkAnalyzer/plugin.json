@@ -1,0 +1,17 @@
+{
+  "id": "dsrnetworkAnalyzer",
+  "name": "DSR Network Analyzer",
+  "description": "Real-time network speed monitor for the bar and LAN device scanner with a detailed popout.",
+  "version": "1.1.0",
+  "author": "dansrubio",
+  "repository": "https://github.com/dansrubio/dsr-network-analyzer",
+  "homepage": "https://github.com/dansrubio/dsr-network-analyzer",
+  "license": "MIT",
+  "icon": "network_check",
+  "type": "widget",
+  "component": "./Main.qml",
+  "settings": "./ui/settings/Settings.qml",
+  "permissions": ["settings_read", "settings_write"],
+  "requires": ["arp-scan"],
+  "requires_dms": ">=2.0.0"
+}
