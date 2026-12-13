@@ -1,3 +1,14 @@
 singleton KDEConnectService 1.0 ../services/KDEConnectService.qml
 singleton ValentService 1.0 ../services/ValentService.qml
 singleton PhoneConnectService 1.0 ../services/PhoneConnectService.qml
+DeviceCard 1.0 DeviceCard.qml
+DeviceListRow 1.0 DeviceListRow.qml
+DeviceMock 1.0 DeviceMock.qml
+FormHeader 1.0 FormHeader.qml
+InfoRow 1.0 InfoRow.qml
+MediaCard 1.0 MediaCard.qml
+PanelMessage 1.0 PanelMessage.qml
+PhoneConnectPanel 1.0 PhoneConnectPanel.qml
+RecentImagesCard 1.0 RecentImagesCard.qml
+ShareDialog 1.0 ShareDialog.qml
+SmsDialog 1.0 SmsDialog.qml
