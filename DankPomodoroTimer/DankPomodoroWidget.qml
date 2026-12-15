@@ -170,19 +170,30 @@ PluginComponent {
     }
 
     property string instanceId: Math.random().toString(36).substring(2)
+    property real lastTickMs: 0
 
     Timer {
         id: pomodoroTimer
         interval: 1000
         repeat: true
         running: globalIsRunning.value && globalTimerOwnerId.value === root.instanceId
-        onTriggered: {
-            if (globalRemainingSeconds.value > 0) {
-                globalRemainingSeconds.set(globalRemainingSeconds.value - 1);
-            } else {
-                root.timerComplete();
-            }
+        onRunningChanged: root.lastTickMs = Date.now()
+        onTriggered: root.tick()
+    }
+
+    function tick() {
+        if (globalRemainingSeconds.value <= 0) {
+            timerComplete();
+            return;
         }
+        const now = Date.now();
+        if (now < lastTickMs)
+            lastTickMs = now - pomodoroTimer.interval;
+        const elapsedSeconds = Math.round((now - lastTickMs) / 1000);
+        if (elapsedSeconds <= 0)
+            return;
+        lastTickMs += elapsedSeconds * 1000;
+        globalRemainingSeconds.set(Math.max(0, globalRemainingSeconds.value - elapsedSeconds));
     }
 
     function timerComplete() {
