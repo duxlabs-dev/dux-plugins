@@ -292,18 +292,19 @@ PluginComponent {
             }
 
             stderr: StdioCollector {
-                onStreamFinished: {
-                    if (text.trim()) {
-                        ToastService.showError("Hook Script Error", text.trim());
-                    }
-                }
+                id: hookStderr
             }
 
             onExited: exitCode => {
-                if (exitCode !== 0) {
-                    ToastService.showError("Hook Script Error", `Script '${hookScript}' exited with code: ${exitCode}`);
-                }
+                const errorOutput = hookStderr.text.trim();
                 destroy();
+                if (exitCode === 0) {
+                    if (errorOutput)
+                        console.warn("DankHooks stderr:", errorOutput);
+                    return;
+                }
+                const details = [`Script '${hookScript}' exited with code: ${exitCode}`, errorOutput].filter(line => line !== "").join("\n");
+                ToastService.showError("Hook Script Error", details);
             }
         }
     }
