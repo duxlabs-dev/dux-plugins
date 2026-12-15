@@ -1,0 +1,19 @@
+{
+    "id": "duxForge",
+    "name": "Dux Forge",
+    "description": "Checks niri, Hyprland and Mango configs as you save, jumps to each error, and shows and picks colors",
+    "version": "0.1.0",
+    "license": "MIT",
+    "author": "Dux Labs",
+    "icon": "palette",
+    "components": {
+        "editor": "./DuxForge.qml"
+    },
+    "settings": "./DuxForgeSettings.qml",
+    "permissions": [
+        "settings_read",
+        "settings_write",
+        "process"
+    ],
+    "requires_dux_edit": ">=0.2.4"
+}

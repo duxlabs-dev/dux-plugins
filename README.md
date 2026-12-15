@@ -29,3 +29,16 @@ Trigger scripts based on various system events, such as `onWallpaperChanged`, `o
 Trigger notifications when battery reaches low charge levels.
 
 <img width="497" height="710" alt="image" src="https://github.com/user-attachments/assets/4302d886-eb87-41d4-a9a4-1eeaadd787c6" />
+
+## Dux Edit plugins
+
+### [Dux Forge](./DuxForge)
+
+<p>
+  <img width="49%" alt="Dux Forge listing two problems in a niri config" src="./DuxForge/screenshot.png" />
+  <img width="49%" alt="Dux Forge after the fix: the niri config is valid" src="./DuxForge/screenshot-valid.png" />
+</p>
+
+A workbench for your niri, Hyprland or Mango config in [Dux Edit](https://github.com/duxlabs-dev/dux-edit). Every save runs the compositor's own config check and lists each problem with its file and line, one click away. It also shows the colors in the open file, inserts your theme colors and picks a color from the screen.
+
+Needs Dux Edit 0.2.4 or later. Link or copy `DuxForge` into `~/.config/dux/edit/plugins/`, then enable it under Settings → Plugins.
