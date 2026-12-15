@@ -588,7 +588,9 @@ DesktopPluginComponent {
                 spacing: root.scaledSpacing
                 clip: true
 
-                model: Math.min(root.hourlyCount, root.weather.hourlyForecast?.length ?? 0)
+                readonly property int firstHour: Math.max(0, root.weather.currentHourIndex ?? new Date().getHours())
+
+                model: Math.max(0, Math.min(root.hourlyCount, (root.weather.hourlyForecast?.length ?? 0) - hourlyList.firstHour))
 
                 delegate: Rectangle {
                     required property int index
@@ -597,7 +599,7 @@ DesktopPluginComponent {
                     radius: Theme.cornerRadius - 2
                     color: root.tileBg
 
-                    property var forecast: root.weather.hourlyForecast?.[index] ?? {}
+                    property var forecast: root.weather.hourlyForecast?.[hourlyList.firstHour + index] ?? {}
 
                     ColumnLayout {
                         anchors.fill: parent
