@@ -69,13 +69,13 @@ Item {
         width: parent.width
         height: parent.height - root.standHeight
         radius: root.standHeight > 0 ? Theme.cornerRadiusS : Theme.cornerRadiusL
-        color: root.frameColor
+        color: root.hasImage ? "transparent" : root.frameColor
 
         ClippingRectangle {
             anchors.fill: parent
             anchors.margins: root.bezel
             radius: Math.max(0, frame.radius - root.bezel)
-            color: Theme.surfaceContainerHighest
+            color: root.hasImage && root.reachable ? "transparent" : Theme.surfaceContainerHighest
 
             Rectangle {
                 anchors.fill: parent
