@@ -241,9 +241,14 @@ Singleton {
                 const id = extractDeviceIdFromPath(data.path);
                 if (!id)
                     break;
-                const isCharging = data.body?.[0] ?? false;
-                const charge = data.body?.[1] ?? -1;
-                updateDeviceBattery(id, isCharging, charge);
+                switch (data.interface) {
+                case batteryInterface:
+                    updateDeviceBattery(id, data.body?.[0] ?? false, data.body?.[1] ?? -1);
+                    break;
+                case connectivityInterface:
+                    fetchConnectivityInfo(id);
+                    break;
+                }
                 break;
             }
         case "connectivityUpdated":
