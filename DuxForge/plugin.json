@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "license": "MIT",
     "author": "Dux Labs",
-    "icon": "palette",
+    "icon": "fact_check",
     "components": {
         "editor": "./DuxForge.qml"
     },

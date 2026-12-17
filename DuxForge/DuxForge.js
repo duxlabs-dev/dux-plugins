@@ -1,8 +1,6 @@
 .pragma library
 
-// The compositor config a file belongs to, from its path, or null. id names the config: every file
-// of one config shares it.
-// Hyprland is Lua only: `Hyprland --verify-config` reads an explicit .conf as Lua and reports false errors.
+// Hyprland .conf files are skipped: --verify-config reads them as Lua and reports false errors.
 function detect(path) {
     if (!path)
         return null;
@@ -38,12 +36,44 @@ function command(target) {
         return ["niri", "validate", "-c", target.id];
     if (target.kind === "hyprland")
         return ["Hyprland", "--verify-config", "-c", target.id];
-    // Mango loads config.conf, or config.toml when there is none. Without -c it would only look in ~/.config/mango.
+    // Mango prefers config.conf over config.toml.
     return ["sh", "-c", "for f in \"$1/config.conf\" \"$1/config.toml\"; do [ -e \"$f\" ] && exec mango -p -c \"$f\"; done; exec mango -p -c \"$1/config.conf\"", "sh", target.dir];
 }
 
-// Hyprland would bind its socket for a running instance. Mango rewrites the error log its running
-// instance shows unless XDG_RUNTIME_DIR is unset, which moves the log to /tmp.
+// niri stops at the first syntax error, so later rounds check a temporary copy with the reported lines commented out.
+const niriRoundScript = 'd=$(mktemp -d) || exit 125\n'
+    + 'trap \'rm -rf "$d"\' EXIT\n'
+    + 'trap \'exit 143\' HUP INT TERM\n'
+    + 'cp -R "$1"/. "$d" || exit 125\n'
+    + 'shift\n'
+    + 'while [ $# -ge 2 ]; do\n'
+    + '    f=$d/$1; n=$2; shift 2\n'
+    + '    [ -f "$f" ] || continue\n'
+    + '    awk -v n="$n" \'NR == n { o = gsub(/[{]/, "{"); c = gsub(/[}]/, "}"); if (o == c) $0 = "//" $0; else sub(/^[ \\t]*/, "&/-") } { print }\' "$f" > "$d/.dux-forge" && mv "$d/.dux-forge" "$f"\n'
+    + 'done\n'
+    + 'cd "$d" && niri validate -c config.kdl\n';
+
+const niriRounds = 12;
+
+function niriRound(target, patches) {
+    return ["sh", "-c", niriRoundScript, "sh", target.dir].concat(patches);
+}
+
+// [file, line, ...] pairs for the next round, relative to the config folder; empty when a round found nothing new.
+function nextPatches(found, latest, dir) {
+    const patches = [];
+    const seen = found.map(p => p.file + ":" + p.line);
+    for (const p of latest) {
+        const key = p.file + ":" + p.line;
+        if (seen.includes(key) || !p.file.startsWith(dir + "/") || /^failed to parse included config/.test(p.message))
+            continue;
+        seen.push(key);
+        patches.push(p.file.slice(dir.length + 1), String(p.line));
+    }
+    return patches;
+}
+
+// Keeps a check away from the running compositor's socket and error log.
 function environment(target) {
     const env = {
         "NO_COLOR": "1",
@@ -62,9 +92,7 @@ function absolute(file, dir) {
     return file.startsWith("/") ? file : dir + "/" + file;
 }
 
-// niri prints miette reports: "Error: × message", maybe wrapped onto "│" lines and followed by
-// "├─▶"/"╰─▶" causes, then a "╭─[file:line:col]" snippet whose numbered source lines precede a
-// "·" line underlining the offending text, and a "╰── label" line.
+// niri prints miette reports.
 function parseNiri(output, dir) {
     const problems = [];
     let current = null;
@@ -118,12 +146,14 @@ function parseNiri(output, dir) {
                 current.label = label[1].trim();
             continue;
         }
+        const mark = marked(raw, lastSource);
         current = {
+            "found": mark.text,
+            "column": mark.column,
             "file": absolute(file, dir),
             "line": lastLine,
             "message": message,
             "cause": causes.length > 0 ? causes[causes.length - 1] : "",
-            "found": marked(raw, lastSource),
             "label": ""
         };
         problems.push(current);
@@ -134,25 +164,46 @@ function parseNiri(output, dir) {
     };
 }
 
-// The source text above a miette "·" line's underline: both lines share the same columns.
+// The source text a miette underline points at, and its column in the line.
 function marked(marker, source) {
     const start = marker.search(/[─┬▲]/);
     if (start < 0)
-        return "";
+        return {
+            "text": "",
+            "column": -1
+        };
     let end = start;
     while (end < marker.length && /[─┬▲]/.test(marker[end]))
         end++;
-    return source.slice(start, end).trim();
+    const raw = source.slice(start, end);
+    const text = raw.trim();
+    return {
+        "text": text,
+        "column": start + raw.search(/\S/) - (source.indexOf("│") + 2)
+    };
 }
 
-// One row per file and line. The include line's "failed to parse included config" goes when the
-// included file's own errors are listed, and a list of allowed values becomes "unknown value".
+// The values niri accepts, when its message lists all of them.
+function choices(message) {
+    if (/^expected one of /.test(message) && !/ others?$/.test(message))
+        return (message.match(/`[^`]+`/g) ?? []).map(v => v.slice(1, -1));
+    const m = message.match(/can be ((?:"[^"]+"(?:,\s*|\s+or\s+)?)+)$/);
+    return m ? m[1].match(/"[^"]+"/g).map(v => v.slice(1, -1)) : [];
+}
+
+// One row per file and line, without include errors the included file already reports.
 function tidy(problems) {
     const shown = problems.filter(p => !/^failed to parse included config/.test(p.message) || !problems.some(o => o.file !== p.file));
     const rows = [];
     for (const p of shown) {
         const text = p.cause && p.cause !== p.message ? p.cause : p.message;
-        const unknown = /^expected .*one of \d+ others?$/.test(p.message) && !!p.found && p.found.length <= 48;
+        const options = p.found && p.found.length <= 48 ? choices(p.message) : [];
+        const unknown = options.length > 0 || /^expected .*one of \d+ others?$/.test(p.message) && !!p.found && p.found.length <= 48;
+        const fix = {
+            "found": unknown ? p.found : "",
+            "column": unknown ? p.column : -1,
+            "choices": options
+        };
         const row = rows.find(r => r.file === p.file && r.line === p.line);
         if (row)
             for (const o of p.also ?? [])
@@ -163,7 +214,7 @@ function tidy(problems) {
                 "file": p.file,
                 "line": p.line,
                 "message": capitalize(text),
-                "found": unknown ? p.found : "",
+                "fix": fix,
                 "details": [],
                 "also": p.also ?? [],
                 "primary": p.label !== "node starts here"
@@ -174,7 +225,7 @@ function tidy(problems) {
         if (!row.primary && p.label !== "node starts here") {
             row.details.unshift(row.message);
             row.message = capitalize(text);
-            row.found = unknown ? p.found : "";
+            row.fix = fix;
             row.primary = true;
         } else if (capitalize(text) !== row.message) {
             row.details.push(capitalize(text));
@@ -184,7 +235,9 @@ function tidy(problems) {
                 "file": r.file,
                 "line": r.line,
                 "message": r.message,
-                "found": r.found,
+                "found": r.fix.found,
+                "column": r.fix.column,
+                "choices": r.fix.choices,
                 "detail": r.details.filter((d, i, all) => d !== r.message && all.indexOf(d) === i).join(" · "),
                 "also": r.also
             }));
@@ -218,8 +271,7 @@ function parseHyprland(output, dir) {
     };
 }
 
-// Mango prints "[ERROR]: message", then "╰─[Index] /path:line" and the line. A key binding
-// conflict is a "[WARN]" followed by a 'File "/path", line N' for each binding.
+// Mango prints [ERROR] and [WARN] blocks, each with a file and line.
 function parseMango(output) {
     const problems = [];
     let message = "";
@@ -271,11 +323,17 @@ function parseMango(output) {
     };
 }
 
-function parse(kind, output, dir) {
+// earlier: raw problems from earlier niri rounds.
+function parse(kind, output, dir, earlier) {
     const result = kind === "niri" ? parseNiri(output, dir) : kind === "mango" ? parseMango(output) : parseHyprland(output, dir);
+    const all = (earlier ?? []).concat(result.problems);
+    const main = dir + "/config.kdl";
+    const problems = tidy(all);
+    if (earlier?.length > 0)
+        problems.sort((a, b) => (a.file !== main) - (b.file !== main) || a.file.localeCompare(b.file) || a.line - b.line);
     return {
-        "problems": tidy(result.problems),
-        "general": result.general
+        "problems": problems,
+        "general": all.length === 0 ? result.general : ""
     };
 }
 
@@ -288,7 +346,7 @@ function hex2(n) {
     return Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
 }
 
-// "#rgb", "#rgba", "#rrggbb" or "#rrggbbaa" (CSS order) to a QML color string ("#aarrggbb" when translucent).
+// CSS hex (#rgb to #rrggbbaa) to a QML color string.
 function cssHexToQml(hex) {
     let h = hex.slice(1).toLowerCase();
     if (h.length === 3 || h.length === 4)
@@ -300,12 +358,20 @@ function cssHexToQml(hex) {
     return "";
 }
 
-// Distinct colors in a text: [{key, color, line, count}], key as written once normalized, line 1-based.
-// withZeroX also reads Mango's 0xrrggbbaa, which elsewhere is more often a plain number.
+// withZeroX reads Mango's 0xrrggbbaa, which elsewhere is usually a plain number.
+function colorPattern(withZeroX) {
+    const css = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|rgba?\(\s*(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6})\s*\)|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(?:,\s*[\d.]+\s*)?\)/.source;
+    return new RegExp(withZeroX ? css + /|0x[0-9a-fA-F]{8}\b/.source : css, "g");
+}
+
+// Skips issue numbers and entities such as "fix#123" or "&#123;".
+function standalone(text, index) {
+    return index === 0 || !/[\w&]/.test(text[index - 1]);
+}
+
 function findColors(text, limit, withZeroX) {
     const found = new Map();
-    const css = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|rgba?\(\s*(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6})\s*\)|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(?:,\s*[\d.]+\s*)?\)/.source;
-    const pattern = new RegExp(withZeroX ? css + /|0x[0-9a-fA-F]{8}\b/.source : css, "g");
+    const pattern = colorPattern(withZeroX);
     let line = 1;
     let scanned = 0;
     let m;
@@ -313,8 +379,7 @@ function findColors(text, limit, withZeroX) {
         for (let i = text.indexOf("\n", scanned); i !== -1 && i < m.index; i = text.indexOf("\n", i + 1))
             line++;
         scanned = m.index;
-        // Skips issue numbers and entities such as "fix#123" or "&#123;".
-        if (m.index > 0 && /[\w&]/.test(text[m.index - 1]))
+        if (!standalone(text, m.index))
             continue;
         const color = toQml(m[0]);
         if (!color)
@@ -358,4 +423,113 @@ function formatColor(kind, hex) {
     if (kind === "mango")
         return "0x" + hex.slice(1) + "ff";
     return hex;
+}
+
+// A color as written with its red, green and blue replaced by hex6, keeping its form, alpha and case.
+function rewriteColor(written, hex6) {
+    const upper = /[A-F]/.test(written) && !/[a-f]/.test(written);
+    const digits = upper ? hex6.toUpperCase() : hex6;
+    if (written.startsWith("#")) {
+        const h = written.slice(1);
+        if (h.length === 4)
+            return "#" + digits + h[3] + h[3];
+        return "#" + digits + (h.length === 8 ? h.slice(6) : "");
+    }
+    if (written.startsWith("0x"))
+        return "0x" + digits + written.slice(8);
+    const open = written.indexOf("(") + 1;
+    const inner = written.slice(open, -1).trim();
+    if (!inner.includes(","))
+        return written.slice(0, open) + digits + (inner.length === 8 ? inner.slice(6) : "") + ")";
+    const parts = inner.split(",").map(p => p.trim());
+    const rgb = [0, 2, 4].map(i => parseInt(hex6.slice(i, i + 2), 16));
+    return written.slice(0, open) + rgb.concat(parts.slice(3)).join(inner.includes(", ") ? ", " : ",") + ")";
+}
+
+// One edit that rewrites every use of a QML color in text, or null when it is gone.
+function recolor(text, color, hex6, withZeroX) {
+    const pattern = colorPattern(withZeroX);
+    const uses = [];
+    let m;
+    while ((m = pattern.exec(text)) !== null)
+        if (standalone(text, m.index) && toQml(m[0]) === color)
+            uses.push({
+                "start": m.index,
+                "end": m.index + m[0].length,
+                "text": rewriteColor(m[0], hex6)
+            });
+    if (uses.length === 0)
+        return null;
+    let out = "";
+    let at = uses[0].start;
+    for (const u of uses) {
+        out += text.slice(at, u.start) + u.text;
+        at = u.end;
+    }
+    return {
+        "start": uses[0].start,
+        "end": at,
+        "text": out,
+        "color": toQml(uses[0].text)
+    };
+}
+
+// The edit that puts value where a problem's found text is, or null when the line changed.
+function fixEdit(text, problem, value) {
+    let start = 0;
+    for (let line = 1; line < problem.line; line++) {
+        start = text.indexOf("\n", start) + 1;
+        if (start === 0)
+            return null;
+    }
+    const lineEnd = text.indexOf("\n", start);
+    const lineText = text.slice(start, lineEnd < 0 ? text.length : lineEnd);
+    let column = problem.column;
+    if (lineText.substr(column, problem.found.length) !== problem.found)
+        column = lineText.indexOf(problem.found);
+    if (column < 0)
+        return null;
+    return {
+        "start": start + column,
+        "end": start + column + problem.found.length,
+        "text": problem.found.startsWith("\"") ? JSON.stringify(value) : value
+    };
+}
+
+const dmsColors = {
+    "niri": {
+        "file": "dms/colors.kdl",
+        "line": "include \"dms/colors.kdl\"",
+        "pattern": /^\s*include\s+"(?:\.\/)?dms\/colors\.kdl"/m
+    },
+    "hyprland": {
+        "file": "dms/colors.lua",
+        "line": "require(\"dms.colors\")",
+        "pattern": /^\s*require\s*\(?\s*["']dms\.colors["']/m
+    },
+    "mango": {
+        "file": "dms/colors.conf",
+        "line": "source=./dms/colors.conf",
+        "pattern": /^\s*(?:source\s*=\s*)?\[?\s*["']?(?:\.\/)?dms\/colors\.conf/m
+    }
+};
+
+// The file that pulls in the DMS colors: Mango's config.conf when it exists, else config.toml.
+function mainFile(target, toml) {
+    if (target.kind === "mango")
+        return target.dir + (toml ? "/config.toml" : "/config.conf");
+    return target.id;
+}
+
+function dmsColorsFile(target) {
+    return target.dir + "/" + dmsColors[target.kind].file;
+}
+
+function includesDmsColors(kind, text) {
+    return dmsColors[kind].pattern.test(text);
+}
+
+// The line that pulls in the DMS colors, or "" where a line cannot be appended, as in Mango's TOML.
+function dmsColorsLine(kind, file) {
+    return file.endsWith(".toml") ? "" : dmsColors[kind].line;
 }
