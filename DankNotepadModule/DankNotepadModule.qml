@@ -13,8 +13,8 @@ PluginComponent {
     property string lastRenderedContent: ""
     property bool renderRunning: false
     property bool renderPending: false
-    property bool showLineNumbers: false
-    property string style: SettingsData.getBuiltInPluginSetting("dankNotepadModule", "style", "github-dark")
+    property bool showLineNumbers: pluginData.showLineNumbers ?? false
+    property string style: pluginData.style || "github-dark"
 
     Component.onCompleted: {
         refreshSettings()
@@ -25,6 +25,11 @@ PluginComponent {
         function onBuiltInPluginSettingsChanged() {
             refreshSettings()
         }
+    }
+
+    onPluginDataChanged: {
+        if (previewActive)
+            renderDebounce.restart()
     }
 
     Timer {
@@ -38,8 +43,6 @@ PluginComponent {
         sourceContent = SettingsData.getBuiltInPluginSetting("dankNotepadModule", "sourceContent", "")
         fileExtension = SettingsData.getBuiltInPluginSetting("dankNotepadModule", "currentFileExtension", "")
         previewActive = SettingsData.getBuiltInPluginSetting("dankNotepadModule", "previewActive", false)
-        showLineNumbers = SettingsData.getBuiltInPluginSetting("dankNotepadModule", "showLineNumbers", false)
-        style = SettingsData.getBuiltInPluginSetting("dankNotepadModule", "style", "github-dark")
 
         if (previewActive) {
             renderDebounce.restart()
