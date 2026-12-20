@@ -13,7 +13,8 @@ DCard {
     readonly property string pluginId: PhoneConnectService.pluginId
     readonly property string trimmed: input.text.trim()
     readonly property bool contentIsUri: /^[A-Za-z][A-Za-z0-9+.-]*:\S+$/.test(trimmed)
-    readonly property real buttonWidth: (buttons.width - buttons.spacing * 2) / 3
+    readonly property bool textShare: PhoneConnectService.supportsTextShare
+    readonly property real buttonWidth: textShare ? (buttons.width - buttons.spacing * 2) / 3 : buttons.width
 
     signal closeRequested
 
@@ -26,7 +27,7 @@ DCard {
 
     restRadius: Theme.cornerRadiusL
     height: layout.implicitHeight + pad * 2
-    Component.onCompleted: input.forceActiveFocus()
+    Component.onCompleted: textShare ? input.forceActiveFocus() : forceActiveFocus()
     Keys.onEscapePressed: event => {
         closeRequested();
         event.accepted = true;
@@ -45,6 +46,7 @@ DCard {
         DTextField {
             id: input
             width: parent.width
+            visible: root.textShare
             placeholderText: I18n.trFor(root.pluginId, "Enter URI or text to share", "KDE Connect share input placeholder")
             onAccepted: root.share(root.contentIsUri)
         }
@@ -57,6 +59,7 @@ DCard {
             DButton {
                 width: root.buttonWidth
                 variant: "tonal"
+                visible: root.textShare
                 iconName: "link"
                 text: I18n.trFor(root.pluginId, "URI", "KDE Connect share URI button")
                 enabled: root.contentIsUri
@@ -66,6 +69,7 @@ DCard {
             DButton {
                 width: root.buttonWidth
                 variant: "tonal"
+                visible: root.textShare
                 iconName: "notes"
                 text: I18n.trFor(root.pluginId, "Text", "KDE Connect share text button")
                 enabled: root.trimmed !== ""

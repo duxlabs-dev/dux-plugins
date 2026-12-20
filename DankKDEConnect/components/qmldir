@@ -1,5 +1,7 @@
 singleton KDEConnectService 1.0 ../services/KDEConnectService.qml
 singleton ValentService 1.0 ../services/ValentService.qml
+singleton KcdTransport 1.0 ../services/KcdTransport.qml
+singleton KcdService 1.0 ../services/KcdService.qml
 singleton PhoneConnectService 1.0 ../services/PhoneConnectService.qml
 DeviceCard 1.0 DeviceCard.qml
 DeviceListRow 1.0 DeviceListRow.qml
