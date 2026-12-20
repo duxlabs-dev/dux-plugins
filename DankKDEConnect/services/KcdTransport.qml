@@ -14,6 +14,8 @@ Singleton {
     property bool watchConnected: false
     property int failures: 0
     property int requestCount: 0
+    // kcd 2.2 drops opt-in events (notification, pair.requested) from an unfiltered watch.
+    readonly property var watchEvents: ["device.added", "device.removed", "device.connected", "device.disconnected", "pair.requested", "pair.accepted", "pair.rejected", "battery.update", "notification", "notification.canceled", "connectivity.update", "mpris.update", "sftp.mounted", "sftp.unmounted"]
 
     signal eventReceived(var event)
     signal watchStateChanged(bool connected)
@@ -63,7 +65,8 @@ Singleton {
 
     function startWatch() {
         if (watching) {
-            watchObject?.reconnect();
+            if (!watchConnected)
+                watchObject?.reconnect();
             return;
         }
         watching = true;
@@ -104,11 +107,8 @@ Singleton {
 
     Component {
         id: requestComponent
-        Item {
+        QtObject {
             id: requestObject
-            width: 0
-            height: 0
-            visible: false
             property string command
             property var payload
             property var callback
@@ -116,8 +116,7 @@ Singleton {
             property bool finished: false
             property bool finishing: false
 
-            Socket {
-                id: requestSocket
+            readonly property Socket socket: Socket {
                 path: root.socketPath
                 connected: true
                 parser: SplitParser {
@@ -146,27 +145,21 @@ Singleton {
                 }
                 onError: error => root.finishLater(requestObject, { error: "Could not connect to kcd" })
             }
-            property var socket: requestSocket
-            Timer {
-                id: requestTimer
+            readonly property Timer timer: Timer {
                 interval: requestObject.timeoutMs
                 repeat: false
                 running: true
                 onTriggered: root.finish(requestObject, { error: "kcd request timed out" })
             }
-            property var timer: requestTimer
         }
     }
 
     Component {
         id: watchComponent
-        Item {
-            id: watchItem
-            width: 0
-            height: 0
-            visible: false
+        QtObject {
+            id: watchHolder
             property bool acknowledged: false
-            Socket {
+            readonly property Socket socket: Socket {
                 id: watchSocket
                 path: root.socketPath
                 connected: root.watching
@@ -180,13 +173,13 @@ Singleton {
                             root.watchLost();
                             return;
                         }
-                        if (!watchItem.acknowledged) {
+                        if (!watchHolder.acknowledged) {
                             if (!message || message.ok !== true) {
                                 watchSocket.connected = false;
                                 root.watchLost();
                                 return;
                             }
-                            watchItem.acknowledged = true;
+                            watchHolder.acknowledged = true;
                             root.failures = 0;
                             root.setWatchConnected(true);
                             return;
@@ -197,7 +190,7 @@ Singleton {
                 }
                 onConnectedChanged: {
                     if (connected) {
-                        write(JSON.stringify({ cmd: "watch", payload: {} }) + "\n");
+                        write(JSON.stringify({ cmd: "watch", payload: { events: root.watchEvents } }) + "\n");
                         flush();
                     } else {
                         root.watchLost();
@@ -217,9 +210,9 @@ Singleton {
             function close() {
                 watchSocket.connected = false;
             }
-            Component.onCompleted: root.watchObject = watchItem
+            Component.onCompleted: root.watchObject = watchHolder
             Component.onDestruction: {
-                if (root.watchObject === watchItem)
+                if (root.watchObject === watchHolder)
                     root.watchObject = null;
             }
         }

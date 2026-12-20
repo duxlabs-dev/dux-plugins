@@ -65,7 +65,6 @@ PluginSettings {
         Component.onCompleted: {
             refreshDeviceTypeMap();
             refreshDeviceImageMap();
-            KcdTransport.configuredSocketPath = loadValue("kcdSocketPath", "");
         }
 
         Connections {
@@ -214,49 +213,53 @@ PluginSettings {
             saveValue("deviceTypeMap", JSON.stringify(newMap));
         }
 
-
-
         Column {
             width: parent.width
             spacing: Theme.spacingS
 
-            StyledText { text: I18n.tr("Phone connection backend"); font.weight: Font.Medium; color: Theme.surfaceText }
             StyledText {
-                text: I18n.tr("Auto keeps KDE Connect and Valent precedence, then uses kcd when neither is available. Choosing kcd can activate its local socket service. kcd does not report per-device plugin support, so some actions may be unavailable on a phone.")
+                text: I18n.trFor("dankKDEConnect", "Phone connection backend", "Phone Connect backend setting title")
+                font.weight: Font.Medium
+                color: Theme.surfaceText
+            }
+            StyledText {
+                text: I18n.trFor("dankKDEConnect", "Auto keeps KDE Connect and Valent precedence, then uses kcd when neither is available. Choosing kcd can activate its local socket service. kcd does not report per-device plugin support, so some actions may be unavailable on a phone.", "Phone Connect backend setting description")
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.surfaceVariantText
                 width: parent.width
                 wrapMode: Text.WordWrap
             }
             DankDropdown {
+                readonly property var backends: [PhoneConnectService.Backend.Auto, PhoneConnectService.Backend.KDEConnect, PhoneConnectService.Backend.Valent, PhoneConnectService.Backend.Kcd]
+
                 width: parent.width
                 compactMode: true
                 dropdownWidth: 200
-                currentValue: ["None", "KDE Connect", "Valent", "Auto", "kcd"][PhoneConnectService.preferredBackend] || "Auto"
                 options: ["Auto", "KDE Connect", "Valent", "kcd"]
-                onValueChanged: function(value) {
-                    const backends = { "Auto": 3, "KDE Connect": 1, "Valent": 2, "kcd": 4 };
-                    PhoneConnectService.setPreferredBackend(backends[value]);
+                currentValue: options[backends.indexOf(PhoneConnectService.preferredBackend)] || "Auto"
+                onValueChanged: function (value) {
+                    const index = options.indexOf(value);
+                    if (index >= 0)
+                        PhoneConnectService.setPreferredBackend(backends[index]);
                 }
             }
-            DankTextField {
-                id: kcdSocketPathField
+            DTextField {
                 width: parent.width
-                visible: PhoneConnectService.preferredBackend === 4
-                placeholderText: I18n.tr("kcd socket path (optional)")
+                visible: PhoneConnectService.preferredBackend === PhoneConnectService.Backend.Kcd
+                placeholderText: I18n.trFor("dankKDEConnect", "kcd socket path (optional)", "Phone Connect kcd socket path placeholder")
                 text: mainSettingsCol.loadValue("kcdSocketPath", "")
                 onEditingFinished: {
                     KcdTransport.configuredSocketPath = text.trim();
                     mainSettingsCol.saveValue("kcdSocketPath", KcdTransport.configuredSocketPath);
                 }
             }
-            DankButton {
-                visible: PhoneConnectService.activeBackend === 4
-                text: I18n.tr("Discover devices for 30 seconds")
+            DButton {
+                visible: PhoneConnectService.activeBackend === PhoneConnectService.Backend.Kcd
+                text: I18n.trFor("dankKDEConnect", "Discover devices for 30 seconds", "Phone Connect kcd discovery button")
                 iconName: "search"
                 onClicked: PhoneConnectService.startDiscovery(response => {
                     if (response.error)
-                        ToastService.showError(I18n.tr("Device discovery failed"), response.error);
+                        ToastService.showError(I18n.trFor("dankKDEConnect", "Device discovery failed", "Phone Connect kcd discovery error"), response.error);
                 })
             }
         }
@@ -295,8 +298,8 @@ PluginSettings {
                             font.weight: Font.Medium
                             color: Theme.surfaceText
                         }
-                        StyledText { 
-                            text: PhoneConnectService.available ? ("Announced as: " + PhoneConnectService.announcedName + " (" + PhoneConnectService.selfId + ")") : (PhoneConnectService.activeBackend === 4 ? I18n.tr("Could not connect to kcd at ") + KcdTransport.socketPath : I18n.tr("Start KDE Connect or Valent, or select kcd to connect to its local socket"))
+                        StyledText {
+                            text: PhoneConnectService.available ? ("Announced as: " + PhoneConnectService.announcedName + " (" + PhoneConnectService.selfId + ")") : (PhoneConnectService.preferredBackend === PhoneConnectService.Backend.Kcd ? I18n.trFor("dankKDEConnect", "Could not connect to kcd at %1", "Phone Connect kcd socket error, %1 is the socket path").arg(KcdTransport.socketPath) : I18n.trFor("dankKDEConnect", "Start KDE Connect or Valent, or select kcd to connect to its local socket", "Phone Connect no backend hint"))
                             font.pixelSize: Theme.fontSizeSmall
                             color: Theme.surfaceVariantText
                             width: parent.width

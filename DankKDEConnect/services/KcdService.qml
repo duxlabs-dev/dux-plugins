@@ -16,6 +16,8 @@ Singleton {
     property var deviceIds: []
     property var devices: ({})
     property var _activeNotifications: ({})
+    property int _stateRevision: 0
+    property int _refreshGeneration: 0
     property string announcedName: "kcd"
     property string selfId: ""
     readonly property var connectedDevices: deviceIds.map(id => devices[id]).filter(device => device?.isReachable)
@@ -38,6 +40,9 @@ Singleton {
     }
 
     onActiveChanged: {
+        _stateRevision++;
+        _refreshGeneration++;
+        isRefreshing = false;
         if (!active) {
             stopDiscovery();
             KcdTransport.stopWatch();
@@ -46,11 +51,6 @@ Singleton {
             return;
         }
         KcdTransport.startWatch();
-        KcdTransport.request("status", {}, response => {
-            available = !response.error;
-            if (available)
-                refreshDevices();
-        });
     }
 
     Component.onDestruction: KcdTransport.stopWatch()
@@ -58,6 +58,7 @@ Singleton {
     Connections {
         target: KcdTransport
         function onEventReceived(event) {
+            root._stateRevision++;
             if (event.type === "state.snapshot") {
                 const incoming = event.payload?.devices || [];
                 const next = {};
@@ -73,7 +74,8 @@ Singleton {
             if (!id)
                 return;
             if (event.type === "pair.requested") {
-                root.pairingRequestReceived(id, event.payload?.verificationKey || "");
+                if (event.payload?.direction === "incoming")
+                    root.pairingRequestReceived(id, event.payload?.verificationKey || "");
                 root.refreshDevices();
                 return;
             }
@@ -147,6 +149,9 @@ Singleton {
         }
         function onWatchStateChanged(connected) {
             if (!connected) {
+                root._stateRevision++;
+                root._refreshGeneration++;
+                root.isRefreshing = false;
                 root.initialized = false;
                 root.available = false;
                 const stale = Object.assign({}, root.devices);
@@ -172,8 +177,9 @@ Singleton {
             type: device.type || "phone",
             isReachable: !!device.connected,
             isPaired: paired,
-            pairingRequested: device.state === "PAIR_REQUESTED",
-            pairingRequestedByPeer: device.state === "PAIR_REQUESTED_BY_PEER",
+            isPairRequested: device.state === "PAIR_REQUESTED",
+            isPairRequestedByPeer: device.state === "PAIR_REQUESTED_BY_PEER",
+            verificationKey: device.verificationKey || "",
             batteryCharge: device.battery?.charge ?? -1,
             batteryCharging: device.battery?.charging ?? false,
             networkType: signal?.networkType || "",
@@ -182,6 +188,7 @@ Singleton {
             sftpMounted: !!device.sftp?.mounted,
             sftpMountPoint: device.sftp?.mountPoint || "",
             media: null,
+            mediaIsPlaying: false,
             supportedPlugins: []
         };
         root.applyMedia(normalized, device.media, device.media?.mediaAgeMs ?? 0);
@@ -216,12 +223,14 @@ Singleton {
     }
 
     function applyMedia(device, media, ageMs) {
-        if (!media || ageMs > 30000) {
+        const expired = media?.stale && !media.title && !media.artist && !media.player && !media.album;
+        if (!media || expired || ageMs > 30000) {
             device.mediaTitle = "";
             device.mediaArtist = "";
             device.mediaAlbum = "";
             device.mediaPlayer = "";
             device.mediaArtUrl = "";
+            device.mediaIsPlaying = false;
             device.media = null;
             return;
         }
@@ -230,6 +239,7 @@ Singleton {
         device.mediaAlbum = media.album || "";
         device.mediaPlayer = media.player || "";
         device.mediaArtUrl = media.albumArtUrl || "";
+        device.mediaIsPlaying = !!media.isPlaying && !media.stale;
         device.media = media;
     }
 
@@ -251,11 +261,21 @@ Singleton {
     }
 
     function refreshDevices() {
+        if (!active || !KcdTransport.watchConnected)
+            return;
+        const generation = ++_refreshGeneration;
+        const revision = _stateRevision;
         isRefreshing = true;
         KcdTransport.request("devices", {}, response => {
-            isRefreshing = false;
-            if (response.error)
+            if (generation !== root._refreshGeneration)
                 return;
+            isRefreshing = false;
+            if (!active || !KcdTransport.watchConnected || response.error)
+                return;
+            if (revision !== root._stateRevision) {
+                refreshDevices();
+                return;
+            }
             const next = {};
             for (const device of (response.result || [])) {
                 const normalized = normalizeDevice(device);
@@ -296,34 +316,71 @@ Singleton {
     function action(command, payload, callback, timeout) {
         KcdTransport.request(command, payload, callback, timeout);
     }
-    function ringDevice(id, callback) { action("findmyphone", { deviceId: id }, callback); }
-    function sendPing(id, message, callback) { action("ping", { deviceId: id }, callback); }
-    function sendClipboard(id, callback) { action("clipboard_push", { deviceId: id }, callback); }
-    function requestPairing(id, callback) { action("pair", { deviceId: id }, callback); }
-    function acceptPairing(id, callback) { action("pair", { deviceId: id, accept: true }, callback); }
-    function cancelPairing(id, callback) { action("unpair", { deviceId: id }, callback); }
-    function unpair(id, callback) { cancelPairing(id, callback); }
-    function setLocked(id, locked, callback) { action(locked ? "lock" : "unlock", { deviceId: id }, callback); }
-    function getNetworkIcon(device) {
-        if (!device || device.networkStrength < 0)
-            return "";
-        if (device.networkStrength >= 4)
-            return "signal_cellular_alt";
-        if (device.networkStrength >= 2)
-            return "signal_cellular_alt_2_bar";
-        if (device.networkStrength >= 1)
-            return "signal_cellular_alt_1_bar";
-        return "signal_cellular_null";
+
+    function ringDevice(id, callback) {
+        action("findmyphone", { deviceId: id }, callback);
     }
 
-    function getRemoteCommands(id, callback) { action("run_list", { deviceId: id }, r => callback?.(r.error ? [] : (r.result || [])), 12000); }
-    function triggerRemoteCommand(id, key, callback) { action("run_exec", { deviceId: id, key: key }, callback); }
-    function mprisAction(id, act, callback) { action("mpris_action", { deviceId: id, action: act }, callback); }
-    function getMprisPlayers(id, callback) { action("mpris_remote", { deviceId: id }, r => callback?.(r.error ? [] : (r.result?.players || []))); }
+    function sendPing(id, message, callback) {
+        action("ping", { deviceId: id }, callback);
+    }
+
+    function sendClipboard(id, callback) {
+        action("clipboard_push", { deviceId: id }, callback);
+    }
+
+    function requestPairing(id, callback) {
+        action("pair", { deviceId: id }, callback);
+    }
+
+    function acceptPairing(id, callback) {
+        action("pair", { deviceId: id, accept: true }, callback);
+    }
+
+    function cancelPairing(id, callback) {
+        action("unpair", { deviceId: id }, callback);
+    }
+
+    function unpair(id, callback) {
+        cancelPairing(id, callback);
+    }
+
+    function setLocked(id, locked, callback) {
+        action(locked ? "lock" : "unlock", { deviceId: id }, callback);
+    }
+
+    function getDeviceIcon(device) {
+        return KDEConnectService.getDeviceIcon(device);
+    }
+
+    function getNetworkIcon(device) {
+        return KDEConnectService.getNetworkIcon(device);
+    }
+
+    function getBatteryIcon(device) {
+        return KDEConnectService.getBatteryIcon(device);
+    }
+
+    function getRemoteCommands(id, callback) {
+        action("run_list", { deviceId: id }, response => callback?.(response.error ? [] : (response.result || [])), 12000);
+    }
+
+    function triggerRemoteCommand(id, key, callback) {
+        action("run_exec", { deviceId: id, key: key }, callback);
+    }
+
+    function mprisAction(id, act, callback) {
+        action("mpris_action", { deviceId: id, action: act }, callback);
+    }
+
+    function getMprisPlayers(id, callback) {
+        action("mpris_remote", {}, response => callback?.(response.error ? [] : (response.result?.players || []).filter(player => player.deviceId === id)));
+    }
+
     function mountSftp(id, callback) {
         action("sftp_mount_local", { deviceId: id }, response => {
             const path = response.result?.path || "";
-            if (!response.error && path) {
+            if (!response.error && path && devices[id]) {
                 const next = Object.assign({}, devices);
                 next[id] = Object.assign({}, next[id], { sftpMounted: true, sftpMountPoint: path });
                 devices = next;
@@ -332,6 +389,7 @@ Singleton {
             callback?.(response);
         }, 30000);
     }
+
     function unmountSftp(id, callback) {
         action("sftp_unmount", { deviceId: id }, response => {
             if (!response.error && devices[id]) {
@@ -343,7 +401,16 @@ Singleton {
             callback?.(response);
         });
     }
-    function mountAndWait(id, callback) { mountSftp(id, r => callback?.(!r.error && !!r.result?.path)); }
+
+    function mountAndWait(id, callback) {
+        // kcd opens a file manager on every mount request, so reuse an existing mount.
+        if (devices[id]?.sftpMountPoint) {
+            callback?.(true);
+            return;
+        }
+        mountSftp(id, response => callback?.(!response.error && !!response.result?.path));
+    }
+
     function startBrowsing(id, callback) {
         mountSftp(id, response => {
             const path = response.result?.path || "";
@@ -351,22 +418,30 @@ Singleton {
                 callback?.(response.error ? response : { error: "kcd returned an invalid phone storage path" });
                 return;
             }
-            const encodedPath = path.split("/").map(segment => encodeURIComponent(segment)).join("/");
-            Qt.callLater(() => {
-                const opened = Qt.openUrlExternally("file://" + encodedPath);
-                callback?.(opened ? response : { error: "Could not open the phone storage in a file manager" });
-            });
+            // kcd opens the file manager according to its auto_open setting.
+            callback?.(response);
         });
     }
+
     function browseDevice(id, callback) {
         mountSftp(id, response => {
             const path = response.result?.path || "";
             callback?.(!response.error && !!path, path);
         });
     }
-    function getSftpMountPoint(id, callback) { callback?.(devices[id]?.sftpMountPoint || ""); }
-    function isSftpMounted(id, callback) { getSftpMountPoint(id, path => callback?.(path !== "")); }
-    function requestPhoto(id, path, callback) { callback?.({ error: "kcd does not support camera requests" }); }
+
+    function getSftpMountPoint(id, callback) {
+        callback?.(devices[id]?.sftpMountPoint || "");
+    }
+
+    function isSftpMounted(id, callback) {
+        getSftpMountPoint(id, path => callback?.(path !== ""));
+    }
+
+    function requestPhoto(id, path, callback) {
+        callback?.({ error: "kcd does not support camera requests" });
+    }
+
     function shareUrl(id, url, callback) {
         if (!url?.startsWith("file://")) {
             callback?.({ error: "kcd does not support URL sharing" });
@@ -374,7 +449,11 @@ Singleton {
         }
         shareFile(id, url, callback);
     }
-    function shareText(id, text, callback) { callback?.({ error: "kcd does not support text sharing" }); }
+
+    function shareText(id, text, callback) {
+        callback?.({ error: "kcd does not support text sharing" });
+    }
+
     function shareFile(id, fileUrl, callback) {
         if (!fileUrl?.startsWith("file://")) {
             callback?.({ error: "kcd can only send local files" });
@@ -393,6 +472,7 @@ Singleton {
         }
         action("share", { deviceId: id, filePath: path }, callback);
     }
+
     function sendSms(id, addresses, message, attachments, callback) {
         const numbers = Array.isArray(addresses) ? addresses : [addresses];
         if (numbers.length !== 1 || attachments?.length || !numbers[0]) {
@@ -401,6 +481,12 @@ Singleton {
         }
         action("send_sms", { deviceId: id, phoneNumber: numbers[0], message: message }, callback);
     }
-    function launchSmsApp(id, callback) { callback?.({ error: "kcd has no SMS application to launch" }); }
-    function getConversations(id, callback) { callback?.({ error: "kcd conversation retrieval is unavailable" }); }
+
+    function launchSmsApp(id, callback) {
+        callback?.({ error: "kcd has no SMS application to launch" });
+    }
+
+    function getConversations(id, callback) {
+        callback?.([]);
+    }
 }

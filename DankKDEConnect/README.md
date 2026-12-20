@@ -8,7 +8,9 @@ Select **Auto** to keep KDE Connect and Valent precedence and use kcd when neith
 
 kcd uses `$XDG_RUNTIME_DIR/kcd/kcd.sock` by default. Set an optional socket path in plugin settings or use `KCD_SOCKET`. kcd currently supports device status, pairing, ring, ping, clipboard, file sending, SFTP browsing, basic media controls, remote commands, and one-recipient plain SMS. URL/text sharing, the SMS app launcher, camera requests, and conversations are unavailable. Feature support depends on the connected phone and kcd configuration.
 
-SFTP browsing requires `sshfs`.
+SFTP browsing requires `sshfs`. kcd opens the file manager on every mount request when its `[sftp] auto_open` setting is enabled, which is the default. This includes the first mount from the recent-images folder picker in plugin settings. With `auto_open` disabled, Browse Files only mounts the phone storage.
+
+The notification count tracks unique notifications received during the current connection. Updates to the same notification do not increase it, and dismissals on the phone remove it. The count resets when the phone disconnects or the plugin reconnects to kcd. If the plugin connects to kcd while the phone is already connected, notifications already on the phone are not included because kcd does not provide an active-notifications snapshot.
 
 ## Requirements
 
