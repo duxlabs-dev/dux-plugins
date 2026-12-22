@@ -11,6 +11,11 @@ PluginComponent {
     property string fileExtension: ""
     property bool previewActive: false
     property string lastRenderedContent: ""
+    // The render key covers style and line numbers too, so a settings change
+    // re-renders even when the content is unchanged, and a render that was
+    // already running cannot dedupe away a later settings change.
+    property string lastRenderedStyle: ""
+    property bool lastRenderedLineNumbers: false
     property bool renderRunning: false
     property bool renderPending: false
     property bool showLineNumbers: pluginData.showLineNumbers ?? false
@@ -141,10 +146,13 @@ PluginComponent {
         if (!sourceContent || sourceContent.trim().length === 0) {
             SettingsData.setBuiltInPluginSetting("dankNotepadModule", "highlightedHtml", "")
             lastRenderedContent = ""
+            lastRenderedStyle = ""
+            lastRenderedLineNumbers = false
             return
         }
 
-        if (sourceContent === lastRenderedContent && !renderPending)
+        if (sourceContent === lastRenderedContent && style === lastRenderedStyle
+                && showLineNumbers === lastRenderedLineNumbers && !renderPending)
             return
 
         // The content is passed as a process argument, which the kernel limits
@@ -153,6 +161,8 @@ PluginComponent {
             const escaped = sourceContent.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
             SettingsData.setBuiltInPluginSetting("dankNotepadModule", "highlightedHtml", "<pre>" + escaped + "</pre>")
             lastRenderedContent = sourceContent
+            lastRenderedStyle = style
+            lastRenderedLineNumbers = showLineNumbers
             return
         }
 
@@ -201,6 +211,8 @@ PluginComponent {
                 // failed renders are retried when the content or settings change.
                 if (html.trim().length > 0) {
                     root.lastRenderedContent = chromaProcess.renderContent
+                    root.lastRenderedStyle = chromaProcess.styleName
+                    root.lastRenderedLineNumbers = chromaProcess.showLineNumbers
                     SettingsData.setBuiltInPluginSetting("dankNotepadModule", "highlightedHtml", html)
                 }
             }
