@@ -18,7 +18,10 @@ PluginComponent {
     property bool lastRenderedLineNumbers: false
     property bool renderRunning: false
     property bool renderPending: false
-    property bool showLineNumbers: pluginData.showLineNumbers ?? false
+    // The module toggle takes precedence once set; when it has never been
+    // touched, fall back to the core Notepad line-numbers setting, which the
+    // preview followed before this module added its own toggle.
+    property bool showLineNumbers: pluginData.showLineNumbers ?? SettingsData.notepadShowLineNumbers
     property string style: pluginData.style || "github-dark"
 
     Component.onCompleted: {
@@ -29,6 +32,10 @@ PluginComponent {
         target: SettingsData
         function onBuiltInPluginSettingsChanged() {
             refreshSettings()
+        }
+        function onNotepadShowLineNumbersChanged() {
+            if (previewActive)
+                renderDebounce.restart()
         }
     }
 
