@@ -68,23 +68,30 @@ Singleton {
     }
 
     function startWatch() {
-        if (watching) {
-            if (!watchConnected)
-                watchObject?.reconnect();
+        if (watching && watchConnected)
             return;
-        }
         watching = true;
-        watchComponent.createObject(root);
+        watchRetry.stop();
+        dropWatch();
+        // Quickshell's Socket cannot redial after a failed attempt, so every attempt gets a fresh one.
+        const holder = watchComponent.createObject(root);
+        watchObject = holder;
+        // A failed unix connect fires synchronously; dialing after createObject returns keeps the holder destructible.
+        holder?.open();
     }
 
     function stopWatch() {
         watching = false;
         watchRetry.stop();
+        dropWatch();
+        setWatchConnected(false);
+    }
+
+    function dropWatch() {
         const oldWatch = watchObject;
         watchObject = null;
         oldWatch?.close();
         oldWatch?.destroy();
-        setWatchConnected(false);
     }
 
     function setWatchConnected(value) {
@@ -98,8 +105,10 @@ Singleton {
         setWatchConnected(false);
         if (!watching || watchRetry.running)
             return;
-        if (!retryForever && failures > 6)
+        if (!retryForever && failures > 6) {
+            dropWatch();
             return;
+        }
         watchRetry.interval = Math.min(30000, 500 * Math.pow(2, Math.min(failures++, 6))) + Math.random() * 350;
         watchRetry.start();
     }
@@ -165,24 +174,24 @@ Singleton {
         QtObject {
             id: watchHolder
             property bool acknowledged: false
+            readonly property bool current: root.watchObject === watchHolder
             readonly property Socket socket: Socket {
                 id: watchSocket
                 path: root.socketPath
-                connected: true
                 parser: SplitParser {
                     onRead: line => {
+                        if (!watchHolder.current)
+                            return;
                         let message;
                         try {
                             message = JSON.parse(line);
                         } catch (error) {
-                            watchSocket.connected = false;
-                            root.watchLost();
+                            watchHolder.fail();
                             return;
                         }
                         if (!watchHolder.acknowledged) {
                             if (!message || message.ok !== true) {
-                                watchSocket.connected = false;
-                                root.watchLost();
+                                watchHolder.fail();
                                 return;
                             }
                             watchHolder.acknowledged = true;
@@ -198,28 +207,30 @@ Singleton {
                     }
                 }
                 onConnectedChanged: {
-                    if (connected) {
-                        write(JSON.stringify({ cmd: "watch", payload: { events: root.watchEvents } }) + "\n");
-                        flush();
-                    } else {
+                    if (!watchHolder.current)
+                        return;
+                    if (!connected) {
                         root.watchLost();
+                        return;
                     }
+                    write(JSON.stringify({ cmd: "watch", payload: { events: root.watchEvents } }) + "\n");
+                    flush();
                 }
                 onError: error => {
-                    Qt.callLater(() => {
-                        watchSocket.connected = false;
+                    if (watchHolder.current)
                         root.watchLost();
-                    });
                 }
             }
-            function reconnect() {
-                acknowledged = false;
+            function fail() {
+                root.watchLost();
+                watchSocket.connected = false;
+            }
+            function open() {
                 watchSocket.connected = true;
             }
             function close() {
                 watchSocket.connected = false;
             }
-            Component.onCompleted: root.watchObject = watchHolder
             Component.onDestruction: {
                 if (root.watchObject === watchHolder)
                     root.watchObject = null;
