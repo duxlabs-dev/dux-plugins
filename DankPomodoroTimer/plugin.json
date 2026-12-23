@@ -1,13 +1,16 @@
 {
     "id": "dankPomodoroTimer",
     "name": "Dank Pomodoro Timer",
-    "description": "Productivity timer with 25-minute work sessions and breaks",
-    "version": "1.1.6",
+    "description": "Productivity timer with work sessions, breaks and an optional break lock screen",
+    "version": "1.2.0",
     "license": "MIT",
     "author": "Dux Labs",
     "icon": "timer",
     "firstParty": true,
-    "component": "./DankPomodoroWidget.qml",
+    "components": {
+        "widget": "./DankPomodoroWidget.qml",
+        "desktop": "./DankPomodoroDesktop.qml"
+    },
     "settings": "./DankPomodoroSettings.qml",
     "permissions": [
         "settings_read",
