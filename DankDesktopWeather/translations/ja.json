@@ -3,10 +3,10 @@
     "Accent Color": "アクセントカラー"
   },
   "Available in Detailed and Forecast view modes": {
-    "Available in Detailed and Forecast view modes": "詳細表示と予報表示で利用可能"
+    "Available in Detailed and Forecast view modes": "「詳細」と「予報」の表示モードで利用可能"
   },
   "Background Opacity": {
-    "Background Opacity": "背景の透明度"
+    "Background Opacity": "背景の不透明度"
   },
   "Choose how the weather widget is displayed": {
     "Choose how the weather widget is displayed": "天気ウィジェットの表示方法を選ぶ"
@@ -27,7 +27,7 @@
     "Display hourly weather predictions": "時間ごとの天気予報を表示"
   },
   "Feels": {
-    "Feels": "体感"
+    "Feels": "体感温度"
   },
   "Forecast": {
     "Forecast": "予報"
@@ -36,7 +36,7 @@
     "Forecast Days": "予報日数"
   },
   "Hourly Forecast Count": {
-    "Hourly Forecast Count": "時間別予報件数"
+    "Hourly Forecast Count": "時間別の予報件数"
   },
   "Humidity": {
     "Humidity": "湿度"
@@ -45,16 +45,16 @@
     "No Weather Data": "天気データなし"
   },
   "Precip": {
-    "Precip": "降水"
+    "Precip": "降水確率"
   },
   "Pressure": {
     "Pressure": "気圧"
   },
   "Primary": {
-    "Primary": "プライマリー"
+    "Primary": "プライマリ"
   },
   "Secondary": {
-    "Secondary": "セカンダリー"
+    "Secondary": "セカンダリ"
   },
   "Show Feels Like Temperature": {
     "Show Feels Like Temperature": "体感温度を表示"
@@ -81,7 +81,7 @@
     "Show Sunrise/Sunset": "日の出/日の入りを表示"
   },
   "Show Weather Condition": {
-    "Show Weather Condition": "天気の状態を表示"
+    "Show Weather Condition": "天気を表示"
   },
   "Show Wind Speed": {
     "Show Wind Speed": "風速を表示"
@@ -90,12 +90,12 @@
     "Standard": "標準"
   },
   "Used when accent color is set to Custom": {
-    "Used when accent color is set to Custom": "アクセントカラーが Custom に設定されている場合に使用"
+    "Used when accent color is set to Custom": "アクセントカラーが「カスタム」に設定されている場合に使用"
   },
   "View Mode": {
     "View Mode": "表示モード"
   },
   "Wind": {
-    "Wind": "風"
+    "Wind": "風速"
   }
 }

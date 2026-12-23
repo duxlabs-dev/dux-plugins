@@ -1,53 +1,53 @@
 {
   "Activation": {
-    "Activation": ""
+    "Activation": "Etkinleştirme"
   },
   "Always Active": {
-    "Always Active": ""
+    "Always Active": "Her Zaman Etkin"
   },
   "Copied to clipboard": {
     "Copied to clipboard": "Panoya kopyalandı"
   },
   "Copy": {
-    "Copy": ""
+    "Copy": "Kopyala"
   },
   "Keybind Sources": {
-    "Keybind Sources": ""
+    "Keybind Sources": "Kısayol Kaynakları"
   },
   "Keybinds Search Settings": {
-    "Keybinds Search Settings": ""
+    "Keybinds Search Settings": "Kısayol Arama Ayarları"
   },
   "Keybinds shown alongside regular search results": {
-    "Keybinds shown alongside regular search results": ""
+    "Keybinds shown alongside regular search results": "Normal arama sonuçlarıyla birlikte gösterilen kısayollar"
   },
   "Pin": {
     "Pin": "Sabitle"
   },
   "Search by key combo, description, or action name.\n\nDefault action copies the keybind to clipboard.\nRight-click or press Right Arrow to pin frequently used keybinds - they'll appear at the top when not searching.": {
-    "Search by key combo, description, or action name.\n\nDefault action copies the keybind to clipboard.\nRight-click or press Right Arrow to pin frequently used keybinds - they'll appear at the top when not searching.": ""
+    "Search by key combo, description, or action name.\n\nDefault action copies the keybind to clipboard.\nRight-click or press Right Arrow to pin frequently used keybinds - they'll appear at the top when not searching.": "Tuş birleşimi, açıklama veya eylem adına göre arayın.\n\nVarsayılan eylem kısayolu panoya kopyalar.\nSık kullanılan kısayolları sabitlemek için sağ tıklayın veya Sağ Ok tuşuna basın; arama yapılmadığında en üstte görünürler."
   },
   "Search keyboard shortcuts from your compositor and applications": {
-    "Search keyboard shortcuts from your compositor and applications": ""
+    "Search keyboard shortcuts from your compositor and applications": "Kompozitörünüzden ve uygulamalarınızdan klavye kısayollarını arayın"
   },
   "Select at least one provider": {
-    "Select at least one provider": ""
+    "Select at least one provider": "En az bir sağlayıcı seçin"
   },
   "Select which keybind providers to include": {
-    "Select which keybind providers to include": ""
+    "Select which keybind providers to include": "Hangi kısayol sağlayıcılarının dahil edileceğini seçin"
   },
   "Trigger Prefix": {
-    "Trigger Prefix": ""
+    "Trigger Prefix": "Tetikleme Ön Eki"
   },
   "Type this prefix to search keybinds": {
-    "Type this prefix to search keybinds": ""
+    "Type this prefix to search keybinds": "Kısayolları aramak için bu ön eki yazın"
   },
   "Unpin": {
-    "Unpin": ""
+    "Unpin": "Sabitlemeyi kaldır"
   },
   "Usage Tips": {
-    "Usage Tips": ""
+    "Usage Tips": "Kullanım İpuçları"
   },
   "Use trigger prefix to activate": {
-    "Use trigger prefix to activate": ""
+    "Use trigger prefix to activate": "Etkinleştirmek için tetikleme ön ekini kullan"
   }
 }

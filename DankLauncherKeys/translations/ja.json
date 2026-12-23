@@ -12,7 +12,7 @@
     "Copy": "コピー"
   },
   "Keybind Sources": {
-    "Keybind Sources": "キーバインドソース"
+    "Keybind Sources": "キーバインドの取得元"
   },
   "Keybinds Search Settings": {
     "Keybinds Search Settings": "キーバインド検索設定"
@@ -30,7 +30,7 @@
     "Search keyboard shortcuts from your compositor and applications": "コンポジターとアプリケーションのキーボードショートカットを検索"
   },
   "Select at least one provider": {
-    "Select at least one provider": "少なくとも1つのプロバイダーを選択"
+    "Select at least one provider": "少なくとも 1 つのプロバイダーを選択"
   },
   "Select which keybind providers to include": {
     "Select which keybind providers to include": "含めるキーバインドプロバイダーを選択"
@@ -39,13 +39,13 @@
     "Trigger Prefix": "トリガープレフィックス"
   },
   "Type this prefix to search keybinds": {
-    "Type this prefix to search keybinds": "キーバインドを検索するにはこの接頭辞を入力"
+    "Type this prefix to search keybinds": "キーバインドを検索するにはこのプレフィックスを入力"
   },
   "Unpin": {
-    "Unpin": "固定解除"
+    "Unpin": "ピン留めを解除"
   },
   "Usage Tips": {
-    "Usage Tips": "使用のヒント"
+    "Usage Tips": "使い方のヒント"
   },
   "Use trigger prefix to activate": {
     "Use trigger prefix to activate": "有効化にはトリガープレフィックスを使う"
