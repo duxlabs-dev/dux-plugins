@@ -1,53 +1,53 @@
 {
   "Activation": {
-    "Activation": ""
+    "Activation": "Aktivasi"
   },
   "Always Active": {
-    "Always Active": ""
+    "Always Active": "Selalu Aktif"
   },
   "Copied to clipboard": {
-    "Copied to clipboard": ""
+    "Copied to clipboard": "Disalin ke clipboard"
   },
   "Copy": {
-    "Copy": ""
+    "Copy": "Salin"
   },
   "Keybind Sources": {
-    "Keybind Sources": ""
+    "Keybind Sources": "Sumber Tetapan Tombol"
   },
   "Keybinds Search Settings": {
-    "Keybinds Search Settings": ""
+    "Keybinds Search Settings": "Pengaturan Pencarian Tetapan Tombol"
   },
   "Keybinds shown alongside regular search results": {
-    "Keybinds shown alongside regular search results": ""
+    "Keybinds shown alongside regular search results": "Tetapan tombol muncul bersama hasil pencarian biasa"
   },
   "Pin": {
-    "Pin": ""
+    "Pin": "Pin"
   },
   "Search by key combo, description, or action name.\n\nDefault action copies the keybind to clipboard.\nRight-click or press Right Arrow to pin frequently used keybinds - they'll appear at the top when not searching.": {
-    "Search by key combo, description, or action name.\n\nDefault action copies the keybind to clipboard.\nRight-click or press Right Arrow to pin frequently used keybinds - they'll appear at the top when not searching.": ""
+    "Search by key combo, description, or action name.\n\nDefault action copies the keybind to clipboard.\nRight-click or press Right Arrow to pin frequently used keybinds - they'll appear at the top when not searching.": "Cari berdasarkan kombinasi tombol, deskripsi, atau nama tindakan.\n\nTindakan bawaan akan menyalin tetapan tombol ke clipboard.\nKlik kanan atau pencet tombol Panah Kanan untuk menyematkan tetapan tombol yang sering dipakai - pengaturannya akan muncul di bagian atas saat tidak sedang mencari."
   },
   "Search keyboard shortcuts from your compositor and applications": {
-    "Search keyboard shortcuts from your compositor and applications": ""
+    "Search keyboard shortcuts from your compositor and applications": "Cari pintasan keyboard yang berasal dari kompositor dan aplikasi"
   },
   "Select at least one provider": {
-    "Select at least one provider": ""
+    "Select at least one provider": "Pilih setidaknya satu penyedia"
   },
   "Select which keybind providers to include": {
-    "Select which keybind providers to include": ""
+    "Select which keybind providers to include": "Pilih penyedia tetapan tombol yang mau disertakan"
   },
   "Trigger Prefix": {
-    "Trigger Prefix": ""
+    "Trigger Prefix": "Prefix Pen-trigger"
   },
   "Type this prefix to search keybinds": {
-    "Type this prefix to search keybinds": ""
+    "Type this prefix to search keybinds": "Ketik prefix ini untuk mencari tetapan tombol"
   },
   "Unpin": {
-    "Unpin": ""
+    "Unpin": "Lepas Pin"
   },
   "Usage Tips": {
-    "Usage Tips": ""
+    "Usage Tips": "Tip Pemakaian"
   },
   "Use trigger prefix to activate": {
-    "Use trigger prefix to activate": ""
+    "Use trigger prefix to activate": "Gunakan prefix trigger untuk mengaktifkannya"
   }
 }

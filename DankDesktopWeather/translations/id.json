@@ -1,101 +1,101 @@
 {
   "Accent Color": {
-    "Accent Color": ""
+    "Accent Color": "Warna Aksen"
   },
   "Available in Detailed and Forecast view modes": {
-    "Available in Detailed and Forecast view modes": ""
+    "Available in Detailed and Forecast view modes": "Tersedia dalam mode tampilan Terperinci dan Prakiraan"
   },
   "Background Opacity": {
-    "Background Opacity": ""
+    "Background Opacity": "Opasitas Background"
   },
   "Choose how the weather widget is displayed": {
-    "Choose how the weather widget is displayed": ""
+    "Choose how the weather widget is displayed": "Pilih mau seperti apa widget cuaca ini ditampilkan"
   },
   "Compact": {
-    "Compact": ""
+    "Compact": "Padat"
   },
   "Custom": {
-    "Custom": ""
+    "Custom": "Khusus"
   },
   "Custom Color": {
-    "Custom Color": ""
+    "Custom Color": "Warna Khusus"
   },
   "Detailed": {
-    "Detailed": ""
+    "Detailed": "Terperinci"
   },
   "Display hourly weather predictions": {
-    "Display hourly weather predictions": ""
+    "Display hourly weather predictions": "Tampilkan perkiraan cuaca tiap jam"
   },
   "Feels": {
-    "Feels": ""
+    "Feels": "Terasa seperti"
   },
   "Forecast": {
-    "Forecast": ""
+    "Forecast": "Prakiraan"
   },
   "Forecast Days": {
-    "Forecast Days": ""
+    "Forecast Days": "Jumlah Hari Prakiraan"
   },
   "Hourly Forecast Count": {
-    "Hourly Forecast Count": ""
+    "Hourly Forecast Count": "Jumlah Perkiraan Tiap Jam"
   },
   "Humidity": {
-    "Humidity": ""
+    "Humidity": "Kelembapan"
   },
   "No Weather Data": {
-    "No Weather Data": ""
+    "No Weather Data": "Tidak Ada Data Cuaca"
   },
   "Precip": {
-    "Precip": ""
+    "Precip": "Presipitasi"
   },
   "Pressure": {
-    "Pressure": ""
+    "Pressure": "Tekanan"
   },
   "Primary": {
-    "Primary": ""
+    "Primary": "Primer"
   },
   "Secondary": {
-    "Secondary": ""
+    "Secondary": "Sekunder"
   },
   "Show Feels Like Temperature": {
-    "Show Feels Like Temperature": ""
+    "Show Feels Like Temperature": "Tampilkan Suhu yang Kira-Kira Terasa"
   },
   "Show Forecast": {
-    "Show Forecast": ""
+    "Show Forecast": "Tampilkan Prakiraan"
   },
   "Show Hourly Forecast": {
-    "Show Hourly Forecast": ""
+    "Show Hourly Forecast": "Tampilkan Prakiraan Tiap Jam"
   },
   "Show Humidity": {
-    "Show Humidity": ""
+    "Show Humidity": "Tampilkan Kelembapan"
   },
   "Show Location": {
-    "Show Location": ""
+    "Show Location": "Tampilkan Lokasi"
   },
   "Show Precipitation Probability": {
-    "Show Precipitation Probability": ""
+    "Show Precipitation Probability": "Tampilkan Peluang Presipitasi"
   },
   "Show Pressure": {
-    "Show Pressure": ""
+    "Show Pressure": "Tampilkan Tekanan"
   },
   "Show Sunrise/Sunset": {
-    "Show Sunrise/Sunset": ""
+    "Show Sunrise/Sunset": "Tampilkan Matahari Terbit/Terbenam"
   },
   "Show Weather Condition": {
-    "Show Weather Condition": ""
+    "Show Weather Condition": "Tampilkan Kondisi Cuaca"
   },
   "Show Wind Speed": {
-    "Show Wind Speed": ""
+    "Show Wind Speed": "Tampilkan Kecepatan Angin"
   },
   "Standard": {
-    "Standard": ""
+    "Standard": "Standar"
   },
   "Used when accent color is set to Custom": {
-    "Used when accent color is set to Custom": ""
+    "Used when accent color is set to Custom": "Digunakan ketika warna aksen disetel menjadi Khusus/Kustom"
   },
   "View Mode": {
-    "View Mode": ""
+    "View Mode": "Mode Tampilan"
   },
   "Wind": {
-    "Wind": ""
+    "Wind": "Angin"
   }
 }

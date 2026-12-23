@@ -1,51 +1,51 @@
 {
   "Accent Color": {
-    "Accent Color": ""
+    "Accent Color": "Vurgu Rengi"
   },
   "Available in Detailed and Forecast view modes": {
-    "Available in Detailed and Forecast view modes": ""
+    "Available in Detailed and Forecast view modes": "Ayrıntılı ve Tahmin görünüm modlarında kullanılabilir"
   },
   "Background Opacity": {
     "Background Opacity": "Arkaplan Opaklığı"
   },
   "Choose how the weather widget is displayed": {
-    "Choose how the weather widget is displayed": ""
+    "Choose how the weather widget is displayed": "Hava durumu widget'ının nasıl görüntüleneceğini seçin"
   },
   "Compact": {
-    "Compact": ""
+    "Compact": "Kompakt"
   },
   "Custom": {
     "Custom": "Özel"
   },
   "Custom Color": {
-    "Custom Color": ""
+    "Custom Color": "Özel Renk"
   },
   "Detailed": {
-    "Detailed": ""
+    "Detailed": "Ayrıntılı"
   },
   "Display hourly weather predictions": {
-    "Display hourly weather predictions": ""
+    "Display hourly weather predictions": "Saatlik hava durumu tahminlerini görüntüle"
   },
   "Feels": {
-    "Feels": ""
+    "Feels": "Hissedilen"
   },
   "Forecast": {
-    "Forecast": ""
+    "Forecast": "Tahmin"
   },
   "Forecast Days": {
-    "Forecast Days": ""
+    "Forecast Days": "Tahmin Gün Sayısı"
   },
   "Hourly Forecast Count": {
-    "Hourly Forecast Count": ""
+    "Hourly Forecast Count": "Saatlik Tahmin Sayısı"
   },
   "Humidity": {
     "Humidity": "Nem"
   },
   "No Weather Data": {
-    "No Weather Data": ""
+    "No Weather Data": "Hava Durumu Verisi Yok"
   },
   "Precip": {
-    "Precip": ""
+    "Precip": "Yağış"
   },
   "Pressure": {
     "Pressure": "Basınç"
@@ -57,43 +57,43 @@
     "Secondary": "İkincil"
   },
   "Show Feels Like Temperature": {
-    "Show Feels Like Temperature": ""
+    "Show Feels Like Temperature": "Hissedilen Sıcaklığı Göster"
   },
   "Show Forecast": {
-    "Show Forecast": ""
+    "Show Forecast": "Tahmini Göster"
   },
   "Show Hourly Forecast": {
-    "Show Hourly Forecast": ""
+    "Show Hourly Forecast": "Saatlik Tahmini Göster"
   },
   "Show Humidity": {
-    "Show Humidity": ""
+    "Show Humidity": "Nemi Göster"
   },
   "Show Location": {
-    "Show Location": ""
+    "Show Location": "Konumu Göster"
   },
   "Show Precipitation Probability": {
-    "Show Precipitation Probability": ""
+    "Show Precipitation Probability": "Yağış Olasılığını Göster"
   },
   "Show Pressure": {
-    "Show Pressure": ""
+    "Show Pressure": "Basıncı Göster"
   },
   "Show Sunrise/Sunset": {
-    "Show Sunrise/Sunset": ""
+    "Show Sunrise/Sunset": "Gün Doğumu/Gün Batımını Göster"
   },
   "Show Weather Condition": {
-    "Show Weather Condition": ""
+    "Show Weather Condition": "Hava Durumunu Göster"
   },
   "Show Wind Speed": {
-    "Show Wind Speed": ""
+    "Show Wind Speed": "Rüzgâr Hızını Göster"
   },
   "Standard": {
-    "Standard": ""
+    "Standard": "Standart"
   },
   "Used when accent color is set to Custom": {
-    "Used when accent color is set to Custom": ""
+    "Used when accent color is set to Custom": "Vurgu rengi Özel olarak ayarlandığında kullanılır"
   },
   "View Mode": {
-    "View Mode": ""
+    "View Mode": "Görünüm Modu"
   },
   "Wind": {
     "Wind": "Rüzgar"

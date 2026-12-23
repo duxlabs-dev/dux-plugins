@@ -18,7 +18,7 @@
     "Custom": "Benutzerdef."
   },
   "Custom Color": {
-    "Custom Color": "Benutzerdef. Farbe"
+    "Custom Color": "Benutzerdefinierte Farbe"
   },
   "Detailed": {
     "Detailed": "Detailliert"
@@ -48,7 +48,7 @@
     "Precip": "Niederschlag"
   },
   "Pressure": {
-    "Pressure": "Druck"
+    "Pressure": "Luftdruck"
   },
   "Primary": {
     "Primary": "Primär"
@@ -75,7 +75,7 @@
     "Show Precipitation Probability": "Niederschlagswahrscheinlichkeit zeigen"
   },
   "Show Pressure": {
-    "Show Pressure": "Druck zeigen"
+    "Show Pressure": "Luftdruck zeigen"
   },
   "Show Sunrise/Sunset": {
     "Show Sunrise/Sunset": "Sonnenaufgang/-untergang zeigen"
