@@ -1,0 +1,14 @@
+--- /usr/share/quickshell/dms/DMSShell.qml	2026-11-08 10:46:16.000000000 -0500
++++ DMSShell.qml	2026-12-13 13:00:28.238465548 -0500
+@@ -1064,9 +1064,9 @@
+         delegate: DSlideout {
+             id: notepadSlideout
+             title: I18n.tr("Notepad")
+-            slideoutWidth: 480
++            slideoutWidth: 720
+             expandable: true
+-            expandedWidthValue: 960
++            expandedWidthValue: 1440
+             edgeGap: SettingsData.notepadEffectiveEdgeGap
+             frameSurfaceEnabled: true
+             slideEdge: SettingsData.notepadSlideoutSide

@@ -1,0 +1,45 @@
+--- /usr/share/quickshell/dms/Modules/Notepad/NotepadTextEditor.qml	2026-11-08 10:46:16.000000000 -0500
++++ Modules/Notepad/NotepadTextEditor.qml	2026-12-13 13:07:29.603285958 -0500
+@@ -499,8 +499,8 @@
+         border.width: Theme.layerOutlineWidth
+         radius: Theme.cornerRadius
+ 
+-        RowLayout {
+-            id: editorPreviewRow
++        ColumnLayout {
++            id: editorPreviewColumn
+             anchors.fill: parent
+             anchors.margins: 1
+             spacing: Theme.spacingM
+@@ -508,9 +508,8 @@
+             Item {
+                 id: editorPane
+                 visible: !inlinePreviewVisible || previewMode === "split"
++                Layout.fillWidth: true
+                 Layout.fillHeight: true
+-                Layout.fillWidth: !inlinePreviewVisible || previewMode === "split"
+-                Layout.preferredWidth: inlinePreviewVisible ? parent.width * 0.55 : parent.width
+                 clip: true
+ 
+                 DFlickable {
+@@ -709,17 +708,16 @@
+             Rectangle {
+                 id: previewDivider
+                 visible: inlinePreviewVisible && previewMode === "split"
+-                Layout.fillHeight: true
+-                Layout.preferredWidth: 1
++                Layout.fillWidth: true
++                Layout.preferredHeight: 1
+                 color: Theme.outlineMedium
+             }
+ 
+             Item {
+                 id: previewPane
+                 visible: inlinePreviewVisible
++                Layout.fillWidth: true
+                 Layout.fillHeight: true
+-                Layout.fillWidth: previewMode === "full"
+-                Layout.preferredWidth: previewMode === "full" ? parent.width : parent.width * 0.45
+                 clip: true
+ 
+                 // Preview header with copy buttons

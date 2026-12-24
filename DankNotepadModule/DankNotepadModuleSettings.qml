@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Io
 import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
@@ -10,30 +11,44 @@ PluginSettings {
     pluginId: "dankNotepadModule"
 
     property var availableThemes: []
+    property var fallbackThemes: ["github-dark", "monokai", "dracula", "github", "nord", "onedark", "solarized-dark", "solarized-light"]
 
     Component.onCompleted: {
         loadAvailableThemes();
     }
 
     function loadAvailableThemes() {
-        const process = Qt.createQmlObject(`import QtQuick; import Quickshell.Io; Process {
-                command: ["dms", "chroma", "list-styles"]
-                running: true
-                stdout: StdioCollector { }
-            }`, root, "themeLoader");
+        const process = themeListComponent.createObject(root);
 
         if (!process) {
             console.warn("Failed to create theme loader process, using fallback themes");
-            availableThemes = ["github-dark", "monokai", "dracula", "github", "nord", "onedark", "solarized-dark", "solarized-light"];
-            return;
+            availableThemes = fallbackThemes;
         }
+    }
 
-        process.stdout.streamFinished.connect(() => {
-            const output = process.stdout.text;
-            const themes = output.trim().split('\n').filter(t => t.length > 0);
-            availableThemes = themes.length > 0 ? themes : ["github-dark", "monokai", "dracula", "github", "nord", "onedark", "solarized-dark", "solarized-light"];
-            process.destroy();
-        });
+    Component {
+        id: themeListComponent
+
+        Process {
+            command: ["dms", "chroma", "list-styles"]
+            running: true
+
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    const themes = text.trim().split("\n").filter(t => t.length > 0)
+                    availableThemes = themes.length > 0 ? themes : fallbackThemes
+                }
+            }
+
+            stderr: StdioCollector {
+                onStreamFinished: {
+                    if (text.trim()) {
+                        console.warn("DankNotepadModule: could not list chroma styles", text.trim())
+                        availableThemes = fallbackThemes
+                    }
+                }
+            }
+        }
     }
 
     Column {
@@ -41,7 +56,7 @@ PluginSettings {
         spacing: Theme.spacingL
 
         StyledText {
-            text: "Notepad Module"
+            text: I18n.trFor("dankNotepadModule", "Notepad Module")
             font.pixelSize: Theme.fontSizeLarge
             font.weight: Font.Bold
             color: Theme.surfaceText
@@ -71,6 +86,13 @@ PluginSettings {
             defaultValue: "github-dark"
         }
 
+        ToggleSetting {
+            settingKey: "showLineNumbers"
+            label: I18n.trFor("dankNotepadModule", "Show Line Numbers")
+            description: I18n.trFor("dankNotepadModule", "Add line numbers to highlighted code in the Notepad preview.")
+            defaultValue: false
+        }
+
         Rectangle {
             width: parent.width
             height: 1
@@ -78,7 +100,7 @@ PluginSettings {
         }
 
         StyledText {
-            text: "Preview is toggled from Notepad (off → split → full)."
+            text: I18n.trFor("dankNotepadModule", "Preview is toggled from Notepad (off → split → full).")
             font.pixelSize: Theme.fontSizeSmall
             color: Theme.surfaceTextMedium
             wrapMode: Text.WordWrap
@@ -97,7 +119,7 @@ PluginSettings {
 
             StyledText {
                 width: parent.width
-                text: "About"
+                text: I18n.trFor("dankNotepadModule", "About")
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Font.DemiBold
                 color: Theme.surfaceText
@@ -105,7 +127,7 @@ PluginSettings {
 
             StyledText {
                 width: parent.width
-                text: "Notepad Syntax Module v1.0.0\n\nAdds markdown/HTML rendering and syntax highlighting to the Notepad module. View your notes in multiple formats: Markdown (rendered), HTML (raw), or plain text."
+                text: I18n.trFor("dankNotepadModule", "Notepad Syntax Module v1.0.1\n\nAdds markdown/HTML rendering and syntax highlighting to the Notepad module. View your notes in multiple formats: Markdown (rendered), HTML (raw), or plain text.")
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.surfaceTextMedium
                 wrapMode: Text.WordWrap
@@ -117,18 +139,5 @@ PluginSettings {
             width: parent.width
             height: Theme.spacingL
         }
-    }
-
-    function saveValue(key, value) {
-        if (pluginService) {
-            pluginService.savePluginData(root.pluginId, key, value);
-        }
-    }
-
-    function loadValue(key, defaultValue) {
-        if (pluginService) {
-            return pluginService.loadPluginData(root.pluginId, key, defaultValue);
-        }
-        return defaultValue;
     }
 }

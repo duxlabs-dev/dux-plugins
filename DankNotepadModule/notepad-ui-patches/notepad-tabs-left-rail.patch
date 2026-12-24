@@ -1,0 +1,136 @@
+--- /usr/share/quickshell/dms/Modules/Notepad/NotepadTabs.qml	2026-11-08 10:46:16.000000000 -0500
++++ Modules/Notepad/NotepadTabs.qml	2026-12-13 12:48:26.330151621 -0500
+@@ -1,6 +1,7 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
+ import QtQuick.Controls
++import QtQuick.Layouts
+ import qs.Common
+ import qs.Services
+ import qs.DCommon.Widgets
+@@ -14,7 +15,7 @@
+     property int dropTargetIndex: -1
+     property bool suppressShiftAnimation: false
+     property int editingIndex: -1
+-    readonly property real tabItemSize: tabRow.dynamicTabWidth + Theme.spacingXS
++    readonly property real tabItemSize: 32 + Theme.spacingXS
+ 
+     signal tabSwitched(int tabIndex)
+     signal tabClosed(int tabIndex)
+@@ -38,29 +39,45 @@
+ 
+     spacing: Theme.spacingXS
+ 
+-    Row {
+-        id: tabRow
++    RowLayout {
++        id: railHeader
+         width: parent.width
+         height: 36
+         spacing: Theme.spacingXS
+ 
+-        readonly property real dynamicTabWidth: {
+-            var count = Math.max(1, NotepadStorageService.tabs.length);
+-            var raw = (tabScroll.width - (count - 1) * Theme.spacingXS) / count;
+-            return Math.max(128, Math.min(300, raw));
++        StyledText {
++            Layout.fillWidth: true
++            text: I18n.tr("Notes")
++            font.pixelSize: Theme.fontSizeMedium
++            font.weight: Theme.fontWeightMedium
++            color: Theme.surfaceTextMedium
++            elide: Text.ElideRight
+         }
+ 
+-        ScrollView {
+-            id: tabScroll
+-            width: parent.width - newTabButton.width - Theme.spacingXS
+-            height: parent.height
+-            clip: true
+-
+-            ScrollBar.horizontal.visible: false
+-            ScrollBar.vertical.visible: false
++        DActionButton {
++            id: newTabButton
++            width: 32
++            height: 32
++            iconName: "add"
++            tooltipText: I18n.tr("New tab")
++            iconSize: Theme.iconSize - 4
++            iconColor: Theme.surfaceText
++            onClicked: root.newTabRequested()
++        }
++    }
+ 
+-            Row {
+-                spacing: Theme.spacingXS
++    ScrollView {
++        id: tabScroll
++        width: root.width
++        height: root.height - railHeader.height - root.spacing
++        clip: true
++
++        ScrollBar.horizontal.visible: false
++
++        Column {
++            id: tabColumn
++            width: tabScroll.width
++            spacing: Theme.spacingXS
+ 
+                 Repeater {
+                     model: NotepadStorageService.tabs
+@@ -73,7 +90,7 @@
+                         readonly property bool isActive: NotepadStorageService.currentTabIndex === index
+                         readonly property bool isHovered: tabMouseArea.containsMouse && !closeMouseArea.containsMouse
+                         readonly property bool editing: root.editingIndex === index
+-                        readonly property real tabWidth: tabRow.dynamicTabWidth
++                        readonly property real tabWidth: tabColumn.width
+                         property bool longPressing: false
+                         property bool dragging: false
+                         property point dragStartPos: Qt.point(0, 0)
+@@ -115,8 +132,8 @@
+                         z: dragging ? 100 : 0
+ 
+                         transform: Translate {
+-                            x: shiftOffset
+-                            Behavior on x {
++                            y: shiftOffset
++                            Behavior on y {
+                                 enabled: !root.suppressShiftAnimation
+                                 NumberAnimation {
+                                     duration: 150
+@@ -133,7 +150,7 @@
+                             layer.smooth: true
+ 
+                             transform: Translate {
+-                                x: dragging ? dragAxisOffset : 0
++                                y: dragging ? dragAxisOffset : 0
+                             }
+ 
+                             Rectangle {
+@@ -322,7 +339,7 @@
+ 
+                                 if (!delegateItem.dragging)
+                                     return;
+-                                var axisOffset = mouse.x - delegateItem.dragStartPos.x;
++                                var axisOffset = mouse.y - delegateItem.dragStartPos.y;
+                                 delegateItem.dragAxisOffset = axisOffset;
+ 
+                                 var itemSize = root.tabItemSize;
+@@ -347,16 +364,4 @@
+                 }
+             }
+         }
+-
+-        DActionButton {
+-            id: newTabButton
+-            width: 32
+-            height: 32
+-            iconName: "add"
+-            tooltipText: I18n.tr("New tab")
+-            iconSize: Theme.iconSize - 4
+-            iconColor: Theme.surfaceText
+-            onClicked: root.newTabRequested()
+-        }
+-    }
+ }
