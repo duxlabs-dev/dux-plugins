@@ -47,8 +47,6 @@ Singleton {
         KcdTransport.startWatch();
     }
 
-    Component.onDestruction: KcdTransport.stopWatch()
-
     Connections {
         target: KcdTransport
         function onEventReceived(event) {

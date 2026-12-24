@@ -234,6 +234,23 @@ Singleton {
         }
     }
 
+    // Singletons outlive the plugin, so a disabled plugin must release its backend here.
+    Connections {
+        target: PluginService
+
+        function onPluginLoaded(pluginId) {
+            if (pluginId === root.pluginId)
+                root.detectBackend();
+        }
+
+        function onPluginUnloaded(pluginId) {
+            if (pluginId !== root.pluginId)
+                return;
+            root._backendDetectionGeneration++;
+            root.selectBackend(PhoneConnectService.Backend.None);
+        }
+    }
+
     // Daemons before the match-ownership fix drop every dbus match when the shell re-dials its subscribe socket.
     function resync() {
         if (DMSService.capabilities.includes("dbus"))
@@ -277,6 +294,8 @@ Singleton {
     }
 
     function detectBackend() {
+        if (!PluginService.isPluginLoaded(pluginId))
+            return;
         const generation = ++_backendDetectionGeneration;
         if (preferredBackend === PhoneConnectService.Backend.Kcd) {
             selectBackend(PhoneConnectService.Backend.Kcd);
