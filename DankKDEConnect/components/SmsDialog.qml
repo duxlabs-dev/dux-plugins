@@ -10,7 +10,7 @@ DCard {
 
     readonly property string pluginId: PhoneConnectService.pluginId
     readonly property bool complete: phoneInput.text !== "" && messageInput.text !== ""
-    readonly property real buttonWidth: (buttons.width - buttons.spacing) / 2
+    readonly property real buttonWidth: PhoneConnectService.supportsSmsApp ? (buttons.width - buttons.spacing) / 2 : buttons.width
 
     signal closeRequested
 
@@ -69,6 +69,7 @@ DCard {
             DButton {
                 width: root.buttonWidth
                 variant: "tonal"
+                visible: PhoneConnectService.supportsSmsApp
                 iconName: "open_in_new"
                 text: I18n.trFor(root.pluginId, "Open App", "KDE Connect open SMS app button")
                 onClicked: {

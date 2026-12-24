@@ -185,7 +185,7 @@ PluginSettings {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - statusIcon.width - statusRefresh.width - parent.spacing * 2
             title: PhoneConnectService.available ? PhoneConnectService.backendName : I18n.trFor(root.pluginId, "Phone Connect Not Available", "Phone Connect unavailable error title")
-            description: PhoneConnectService.available ? PhoneConnectService.announcedName : I18n.trFor(root.pluginId, "Start KDE Connect or Valent to use this plugin", "Phone Connect daemon hint")
+            description: PhoneConnectService.available ? PhoneConnectService.announcedName : PhoneConnectService.unavailableHint
         }
 
         DRefreshButton {
@@ -195,6 +195,49 @@ PluginSettings {
             busy: PhoneConnectService.isRefreshing
             onClicked: PhoneConnectService.refreshDevices()
         }
+    }
+
+    SelectionSetting {
+        settingKey: "preferredBackend"
+        label: I18n.trFor(root.pluginId, "Backend", "Phone Connect backend setting")
+        description: I18n.trFor(root.pluginId, "Auto uses KDE Connect or Valent when running, otherwise kcd.", "Phone Connect backend setting description")
+        defaultValue: "auto"
+        options: [
+            {
+                label: I18n.trFor(root.pluginId, "Auto", "Phone Connect backend option"),
+                value: "auto"
+            },
+            {
+                label: "KDE Connect",
+                value: "kdeconnect"
+            },
+            {
+                label: "Valent",
+                value: "valent"
+            },
+            {
+                label: "kcd",
+                value: "kcd"
+            }
+        ]
+    }
+
+    StringSetting {
+        visible: PhoneConnectService.preferredBackend === PhoneConnectService.Backend.Kcd || PhoneConnectService.activeBackend === PhoneConnectService.Backend.Kcd
+        settingKey: "kcdSocketPath"
+        label: I18n.trFor(root.pluginId, "kcd Socket", "Phone Connect kcd socket path setting")
+        description: I18n.trFor(root.pluginId, "Leave empty to use KCD_SOCKET or the default socket.", "Phone Connect kcd socket path setting description")
+        placeholder: "$XDG_RUNTIME_DIR/kcd/kcd.sock"
+    }
+
+    DButton {
+        visible: PhoneConnectService.activeBackend === PhoneConnectService.Backend.Kcd && KcdService.available
+        iconName: "search"
+        text: I18n.trFor(root.pluginId, "Discover Devices for 30 Seconds", "Phone Connect kcd discovery button")
+        onClicked: KcdService.startDiscovery(response => {
+            if (response.error)
+                ToastService.showError(I18n.trFor(root.pluginId, "Device discovery failed", "Phone Connect kcd discovery error"), response.error);
+        })
     }
 
     Repeater {

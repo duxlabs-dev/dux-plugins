@@ -13,16 +13,32 @@ Singleton {
     enum Backend {
         None,
         KDEConnect,
-        Valent
+        Valent,
+        Auto,
+        Kcd
     }
 
     readonly property string pluginId: "dankKDEConnect"
 
-    property int preferredBackend: PhoneConnectService.Backend.KDEConnect
+    readonly property int preferredBackend: {
+        switch (settings.preferredBackend) {
+        case "kdeconnect":
+            return PhoneConnectService.Backend.KDEConnect;
+        case "valent":
+            return PhoneConnectService.Backend.Valent;
+        case "kcd":
+            return PhoneConnectService.Backend.Kcd;
+        default:
+            return PhoneConnectService.Backend.Auto;
+        }
+    }
     property int activeBackend: PhoneConnectService.Backend.None
 
-    readonly property bool available: activeBackend !== PhoneConnectService.Backend.None
+    readonly property bool available: activeBackend === PhoneConnectService.Backend.Kcd ? KcdService.available : activeBackend !== PhoneConnectService.Backend.None
     readonly property bool isRefreshing: _backend?.isRefreshing ?? false
+    readonly property bool supportsSmsApp: _backend?.supportsSmsApp ?? true
+    readonly property bool supportsTextShare: _backend?.supportsTextShare ?? true
+    readonly property string unavailableHint: preferredBackend === PhoneConnectService.Backend.Kcd ? I18n.trFor(pluginId, "Could not connect to kcd at %1", "Phone Connect kcd socket error, %1 is the socket path").arg(KcdTransport.socketPath) : I18n.trFor(pluginId, "Start KDE Connect or Valent to use this plugin", "Phone Connect daemon hint")
 
     readonly property string announcedName: _backend?.announcedName ?? ""
 
@@ -48,6 +64,8 @@ Singleton {
             return KDEConnectService.isDuxConnect ? "Dux Connect" : "KDE Connect";
         case PhoneConnectService.Backend.Valent:
             return "Valent";
+        case PhoneConnectService.Backend.Kcd:
+            return KcdService.available ? "kcd" : "Phone Connect";
         default:
             return "Phone Connect";
         }
@@ -85,6 +103,7 @@ Singleton {
 
     property var _backend: null
     property string _nameWatchSubscription: ""
+    property int _backendDetectionGeneration: 0
     property bool _preferredWasUsable: false
     property var _imagesByPath: ({})
 
@@ -93,7 +112,11 @@ Singleton {
     Component.onCompleted: {
         if (DMSService.subscribeConnected)
             resync();
+        else if (preferredBackend === PhoneConnectService.Backend.Kcd)
+            detectBackend();
     }
+
+    onPreferredBackendChanged: detectBackend()
 
     onHideUnpairedDevicesChanged: syncDeviceIds()
     onPreferredDeviceIdChanged: {
@@ -183,8 +206,10 @@ Singleton {
     Connections {
         target: DMSService
         function onConnectionStateChanged() {
-            if (!DMSService.isConnected)
-                root._nameWatchSubscription = "";
+            if (DMSService.isConnected)
+                return;
+            root._backendDetectionGeneration++;
+            root._nameWatchSubscription = "";
         }
 
         function onCapabilitiesReceived() {
@@ -209,11 +234,27 @@ Singleton {
         }
     }
 
+    // Singletons outlive the plugin, so a disabled plugin must release its backend here.
+    Connections {
+        target: PluginService
+
+        function onPluginLoaded(pluginId) {
+            if (pluginId === root.pluginId)
+                root.detectBackend();
+        }
+
+        function onPluginUnloaded(pluginId) {
+            if (pluginId !== root.pluginId)
+                return;
+            root._backendDetectionGeneration++;
+            root.selectBackend(PhoneConnectService.Backend.None);
+        }
+    }
+
     // Daemons before the match-ownership fix drop every dbus match when the shell re-dials its subscribe socket.
     function resync() {
-        if (!DMSService.capabilities.includes("dbus"))
-            return;
-        watchBusNames();
+        if (DMSService.capabilities.includes("dbus"))
+            watchBusNames();
         detectBackend();
     }
 
@@ -246,17 +287,30 @@ Singleton {
         }
 
         function onAvailableChanged() {
-            if (!root._backend.available)
+            // KcdTransport owns kcd reconnects and their backoff.
+            if (!root._backend.available && root.activeBackend !== PhoneConnectService.Backend.Kcd)
                 root.detectBackend();
         }
     }
 
     function detectBackend() {
-        if (!DMSService.isConnected)
+        if (!PluginService.isPluginLoaded(pluginId))
             return;
+        const generation = ++_backendDetectionGeneration;
+        if (preferredBackend === PhoneConnectService.Backend.Kcd) {
+            selectBackend(PhoneConnectService.Backend.Kcd);
+            return;
+        }
+        // Wait for capabilities so kcd is not picked before D-Bus answers.
+        if (!DMSService.isConnected || DMSService.capabilities.length === 0)
+            return;
+        if (!DMSService.capabilities.includes("dbus")) {
+            selectBackend(preferredBackend === PhoneConnectService.Backend.Auto ? PhoneConnectService.Backend.Kcd : PhoneConnectService.Backend.None);
+            return;
+        }
 
         DMSService.dbusListNames("session", function (response) {
-            if (response.error)
+            if (generation !== root._backendDetectionGeneration || !DMSService.isConnected || response.error)
                 return;
 
             const names = response.result?.names || [];
@@ -273,23 +327,35 @@ Singleton {
                 newBackend = PhoneConnectService.Backend.KDEConnect;
             } else if (hasValent) {
                 newBackend = PhoneConnectService.Backend.Valent;
+            } else if (preferredBackend === PhoneConnectService.Backend.Auto) {
+                newBackend = PhoneConnectService.Backend.Kcd;
             }
-
-            if (newBackend === activeBackend)
-                return;
-            activeBackend = newBackend;
-            switch (activeBackend) {
-            case PhoneConnectService.Backend.KDEConnect:
-                _backend = KDEConnectService;
-                break;
-            case PhoneConnectService.Backend.Valent:
-                _backend = ValentService;
-                break;
-            default:
-                _backend = null;
-            }
-            syncDeviceIds();
+            selectBackend(newBackend);
         });
+    }
+
+    function selectBackend(backend) {
+        if (backend === activeBackend) {
+            if (backend === PhoneConnectService.Backend.Kcd)
+                KcdTransport.startWatch();
+            return;
+        }
+        KcdService.active = backend === PhoneConnectService.Backend.Kcd;
+        activeBackend = backend;
+        switch (activeBackend) {
+        case PhoneConnectService.Backend.KDEConnect:
+            _backend = KDEConnectService;
+            break;
+        case PhoneConnectService.Backend.Valent:
+            _backend = ValentService;
+            break;
+        case PhoneConnectService.Backend.Kcd:
+            _backend = KcdService;
+            break;
+        default:
+            _backend = null;
+        }
+        syncDeviceIds();
     }
 
     function isListed(device) {
@@ -376,7 +442,7 @@ Singleton {
     }
 
     function refreshDevices() {
-        if (_backend)
+        if (_backend && available)
             _backend.refreshDevices();
         else
             detectBackend();
