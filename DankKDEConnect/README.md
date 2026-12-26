@@ -1,6 +1,6 @@
 # DankKDEConnect / Phone Connect Plugin
 
-Connect your phone to your desktop. Supports both KDE Connect and Valent backends.
+Connect your phone to your desktop. Supports KDE Connect, Valent, and [kcd](https://github.com/bethropolis/kcd) backends.
 
 ## Requirements
 
@@ -88,6 +88,29 @@ environment {
 spawn-at-startup "systemctl" "--user" "import-environment" "SSH_AUTH_SOCK"
 spawn-at-startup "valent" "--gapplication-service"
 ```
+
+### For kcd
+
+kcd is a KDE Connect compatible daemon without KDE dependencies. The plugin talks to its local socket, not D-Bus.
+
+**Packages:**
+
+- `kcd` - the daemon (AUR: `kcd-bin`)
+- `sshfs` - for file browsing
+
+**Start the daemon:**
+
+```bash
+systemctl --user enable --now kcd
+```
+
+The **Backend** setting defaults to **Auto**, which uses KDE Connect or Valent when one is running and kcd otherwise. Choose **kcd** to use it even when another daemon is running. The socket defaults to `$XDG_RUNTIME_DIR/kcd/kcd.sock`; set **kcd Socket** or `KCD_SOCKET` to change it.
+
+**Limitations:**
+
+- URL and text sharing, the SMS app launcher, and SMS attachments are unavailable. SMS supports one recipient.
+- kcd opens the file manager on every mount when its `[sftp] auto_open` setting is enabled, which is the default. This includes the first mount from the recent images folder picker. With `auto_open` disabled, Browse only mounts the phone storage.
+- The notification count only includes notifications received since the plugin connected to kcd, because kcd has no snapshot of active notifications.
 
 ## Phone Setup
 
