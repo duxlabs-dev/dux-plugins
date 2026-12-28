@@ -1,0 +1,15 @@
+{
+  "id": "networkAnalyzer",
+  "name": "Network Analyzer",
+  "description": "Monitors network speed and shows connected devices on your local network.",
+  "version": "1.0.11",
+  "author": "dansrubio",
+  "repository": "https://github.com/dansrubio/network-analyzer-dux-shell",
+  "icon": "network_check",
+  "type": "widget",
+  "component": "./Main.qml",
+  "settings": "./ui/settings/Settings.qml",
+  "permissions": ["settings_read", "settings_write"],
+  "requires": ["dgop", "arp-scan"],
+  "requires_dms": ">=2.0.0"
+}

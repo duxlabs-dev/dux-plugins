@@ -1,0 +1,13 @@
+{
+  "Network Speed": "Velocidad de red",
+  "Connected Devices": "Dispositivos conectados",
+  "Your IP:": "Tu IP:",
+  "No devices detected yet": "Aún no se detectan dispositivos",
+  "Show speed in bar": "Mostrar velocidad en la barra",
+  "Refresh interval (seconds)": "Intervalo de actualización (segundos)",
+  "Download": "Bajada",
+  "Upload": "Subida",
+  "History": "Historial",
+  "Peak": "Pico",
+  "Your network": "Tu red"
+}
