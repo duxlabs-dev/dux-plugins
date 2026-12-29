@@ -272,12 +272,26 @@ PluginComponent {
 
     function toggleTimer() {
         if (!globalIsRunning.value) {
+            if (globalTotalSeconds.value <= 0 || globalRemainingSeconds.value <= 0) {
+                if (globalTimerState.value === "shortBreak") {
+                    startShortBreak(true);
+                } else if (globalTimerState.value === "longBreak") {
+                    startLongBreak(true);
+                } else {
+                    startWork(true);
+                }
+                return;
+            }
             globalTimerOwnerId.set(root.instanceId);
         }
         globalIsRunning.set(!globalIsRunning.value);
         if (root.autoSetDND && globalTimerState.value === "work") {
             SessionData.setDoNotDisturb(globalIsRunning.value);
         }
+    }
+
+    pillRightClickAction: () => {
+        root.toggleTimer();
     }
 
     function resetTimer() {
