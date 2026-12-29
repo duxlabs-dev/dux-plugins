@@ -146,6 +146,25 @@ PluginComponent {
         return ""
     }
 
+    // UTF-8 byte length of a string: JS strings count UTF-16 units, but the
+    // kernel counts bytes when it enforces the per-argument size limit.
+    function utf8ByteLength(text) {
+        let bytes = 0
+        for (let i = 0; i < text.length; ++i) {
+            const code = text.charCodeAt(i)
+            if (code < 0x80)
+                bytes += 1
+            else if (code < 0x800)
+                bytes += 2
+            else if (code >= 0xD800 && code <= 0xDBFF && i + 1 < text.length) {
+                bytes += 4  // surrogate pair: one astral code point
+                ++i
+            } else
+                bytes += 3
+        }
+        return bytes
+    }
+
     function renderHighlightedHtml() {
         if (!previewActive)
             return
@@ -163,8 +182,11 @@ PluginComponent {
             return
 
         // The content is passed as a process argument, which the kernel limits
-        // to ~128 KB (ARG_MAX). Fall back to plain escaped text for huge notes.
-        if (sourceContent.length > 100000) {
+        // to 128 KiB per argument (MAX_ARG_STRLEN). Count UTF-8 bytes, not
+        // characters: a non-ASCII note can pass a character guard and still
+        // exceed it, and a failed start never fires onExited, which would
+        // wedge renderRunning. Fall back to plain escaped text for huge notes.
+        if (utf8ByteLength(sourceContent) > 120000) {
             const escaped = sourceContent.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
             SettingsData.setBuiltInPluginSetting("dankNotepadModule", "highlightedHtml", "<pre>" + escaped + "</pre>")
             lastRenderedContent = sourceContent
