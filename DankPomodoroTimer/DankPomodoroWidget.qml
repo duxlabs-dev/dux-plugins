@@ -98,6 +98,8 @@ PluginComponent {
 
     onPluginServiceChanged: {
         if (pluginService) {
+            // Share the action list with the settings page
+            pluginService.setGlobalVar("dankPomodoroTimer", "clickActionOptions", clickActionOptions);
             currentDateKey = formatDateKey(new Date());
             globalCompletedPomodoros.set(pluginService.loadPluginState("dankPomodoroTimer", "completedPomodoros-" + currentDateKey));
             loadLast7Days();
