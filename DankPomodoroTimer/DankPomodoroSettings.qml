@@ -8,6 +8,11 @@ PluginSettings {
     id: root
     pluginId: "dankPomodoroTimer"
 
+    component ClickSetting: SelectionSetting {
+        options: root.pluginService?.getGlobalVar("dankPomodoroTimer", "clickActionOptions", []) ?? []
+        defaultValue: "none"
+    }
+
     StyledText {
         width: parent.width
         text: "Pomodoro Settings"
@@ -153,52 +158,20 @@ PluginSettings {
                 color: Theme.surfaceText
             }
 
-            SelectionSetting {
+            ClickSetting {
                 settingKey: "leftClickAction"
                 label: "Left Click"
-                description: "What the left mouse button does on the bar widget"
                 defaultValue: "popup"
-                options: [
-                    { value: "popup", label: "Open popup" },
-                    { value: "toggle", label: "Start / pause" },
-                    { value: "reset", label: "Reset timer" },
-                    { value: "work", label: "Switch to work" },
-                    { value: "shortBreak", label: "Switch to short break" },
-                    { value: "longBreak", label: "Switch to long break" },
-                    { value: "none", label: "Do nothing" }
-                ]
             }
 
-            SelectionSetting {
+            ClickSetting {
                 settingKey: "middleClickAction"
                 label: "Middle Click"
-                description: "What the middle mouse button does on the bar widget"
-                defaultValue: "none"
-                options: [
-                    { value: "popup", label: "Open popup" },
-                    { value: "toggle", label: "Start / pause" },
-                    { value: "reset", label: "Reset timer" },
-                    { value: "work", label: "Switch to work" },
-                    { value: "shortBreak", label: "Switch to short break" },
-                    { value: "longBreak", label: "Switch to long break" },
-                    { value: "none", label: "Do nothing" }
-                ]
             }
 
-            SelectionSetting {
+            ClickSetting {
                 settingKey: "rightClickAction"
                 label: "Right Click"
-                description: "What the right mouse button does on the bar widget"
-                defaultValue: "none"
-                options: [
-                    { value: "popup", label: "Open popup" },
-                    { value: "toggle", label: "Start / pause" },
-                    { value: "reset", label: "Reset timer" },
-                    { value: "work", label: "Switch to work" },
-                    { value: "shortBreak", label: "Switch to short break" },
-                    { value: "longBreak", label: "Switch to long break" },
-                    { value: "none", label: "Do nothing" }
-                ]
             }
         }
     }
