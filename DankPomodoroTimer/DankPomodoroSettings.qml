@@ -136,6 +136,75 @@ PluginSettings {
 
     StyledRect {
         width: parent.width
+        height: clickColumn.implicitHeight + Theme.spacingL * 2
+        radius: Theme.cornerRadius
+        color: Theme.surfaceContainerHigh
+
+        Column {
+            id: clickColumn
+            anchors.fill: parent
+            anchors.margins: Theme.spacingL
+            spacing: Theme.spacingM
+
+            StyledText {
+                text: "Click Actions"
+                font.pixelSize: Theme.fontSizeMedium
+                font.weight: Font.Medium
+                color: Theme.surfaceText
+            }
+
+            SelectionSetting {
+                settingKey: "leftClickAction"
+                label: "Left Click"
+                description: "What the left mouse button does on the bar widget"
+                defaultValue: "popup"
+                options: [
+                    { value: "popup", label: "Open popup" },
+                    { value: "toggle", label: "Start / pause" },
+                    { value: "reset", label: "Reset timer" },
+                    { value: "work", label: "Switch to work" },
+                    { value: "shortBreak", label: "Switch to short break" },
+                    { value: "longBreak", label: "Switch to long break" },
+                    { value: "none", label: "Do nothing" }
+                ]
+            }
+
+            SelectionSetting {
+                settingKey: "middleClickAction"
+                label: "Middle Click"
+                description: "What the middle mouse button does on the bar widget"
+                defaultValue: "none"
+                options: [
+                    { value: "popup", label: "Open popup" },
+                    { value: "toggle", label: "Start / pause" },
+                    { value: "reset", label: "Reset timer" },
+                    { value: "work", label: "Switch to work" },
+                    { value: "shortBreak", label: "Switch to short break" },
+                    { value: "longBreak", label: "Switch to long break" },
+                    { value: "none", label: "Do nothing" }
+                ]
+            }
+
+            SelectionSetting {
+                settingKey: "rightClickAction"
+                label: "Right Click"
+                description: "What the right mouse button does on the bar widget"
+                defaultValue: "none"
+                options: [
+                    { value: "popup", label: "Open popup" },
+                    { value: "toggle", label: "Start / pause" },
+                    { value: "reset", label: "Reset timer" },
+                    { value: "work", label: "Switch to work" },
+                    { value: "shortBreak", label: "Switch to short break" },
+                    { value: "longBreak", label: "Switch to long break" },
+                    { value: "none", label: "Do nothing" }
+                ]
+            }
+        }
+    }
+
+    StyledRect {
+        width: parent.width
         height: infoColumn.implicitHeight + Theme.spacingL * 2
         radius: Theme.cornerRadius
         color: Theme.surface
