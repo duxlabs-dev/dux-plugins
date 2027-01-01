@@ -8,6 +8,11 @@ PluginSettings {
     id: root
     pluginId: "dankPomodoroTimer"
 
+    component ClickSetting: SelectionSetting {
+        options: root.pluginService?.getGlobalVar("dankPomodoroTimer", "clickActionOptions", []) ?? []
+        defaultValue: "none"
+    }
+
     StyledText {
         width: parent.width
         text: "Pomodoro Settings"
@@ -130,6 +135,43 @@ PluginSettings {
                 label: "Play Completion Sound"
                 description: "Play a sound when a work session or break ends"
                 defaultValue: true
+            }
+        }
+    }
+
+    StyledRect {
+        width: parent.width
+        height: clickColumn.implicitHeight + Theme.spacingL * 2
+        radius: Theme.cornerRadius
+        color: Theme.surfaceContainerHigh
+
+        Column {
+            id: clickColumn
+            anchors.fill: parent
+            anchors.margins: Theme.spacingL
+            spacing: Theme.spacingM
+
+            StyledText {
+                text: "Click Actions"
+                font.pixelSize: Theme.fontSizeMedium
+                font.weight: Font.Medium
+                color: Theme.surfaceText
+            }
+
+            ClickSetting {
+                settingKey: "leftClickAction"
+                label: "Left Click"
+                defaultValue: "popup"
+            }
+
+            ClickSetting {
+                settingKey: "middleClickAction"
+                label: "Middle Click"
+            }
+
+            ClickSetting {
+                settingKey: "rightClickAction"
+                label: "Right Click"
             }
         }
     }

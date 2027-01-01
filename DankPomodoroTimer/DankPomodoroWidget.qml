@@ -25,8 +25,81 @@ PluginComponent {
     property var last7DaysData: []
     property string currentDateKey: ""
 
+    property string leftClickAction: pluginData.leftClickAction || "popup"
+    property string middleClickAction: pluginData.middleClickAction || "none"
+    property string rightClickAction: pluginData.rightClickAction || "none"
+    property bool forcePopup: false
+
+    readonly property var clickActionOptions: [
+        { value: "popup", label: "Open popup" },
+        { value: "toggle", label: "Start / pause" },
+        { value: "reset", label: "Reset timer" },
+        { value: "work", label: "Switch to work" },
+        { value: "shortBreak", label: "Switch to short break" },
+        { value: "longBreak", label: "Switch to long break" },
+        { value: "none", label: "Do nothing" }
+    ]
+
+    // null keeps the built-in left click behaviour (open popup)
+    pillClickAction: forcePopup || leftClickAction === "popup" ? null : () => root.runClickAction(root.leftClickAction)
+    pillMiddleClickAction: () => root.runClickAction(root.middleClickAction)
+    pillRightClickAction: () => root.runClickAction(root.rightClickAction)
+
+    function runClickAction(action) {
+        switch (action) {
+        case "popup":
+            root.forcePopup = true;
+            root.triggerPopout();
+            root.forcePopup = false;
+            break;
+        case "toggle":
+            root.toggleTimer();
+            break;
+        case "reset":
+            root.resetTimer();
+            break;
+        case "work":
+            root.startWork(false);
+            break;
+        case "shortBreak":
+            root.startShortBreak(false);
+            break;
+        case "longBreak":
+            root.startLongBreak(false);
+            break;
+        }
+    }
+
+    // Hovering the bar must only ever open the popup, never run a timer action
+    function triggerHoverPopout() {
+        if (root.leftClickAction !== "popup")
+            return;
+        for (let i = 0; i < root.data.length; i++) {
+            const popup = root.data[i];
+            if (popup && popup.setTriggerPosition !== undefined) {
+                root.surfaceContext?.ensureVisible(root);
+                if (root.positionPopout())
+                    PopoutManager.requestHoverPopout(popup, undefined, root.popoutTriggerId);
+                return;
+            }
+        }
+    }
+
+    function actionLabel(value) {
+        const option = clickActionOptions.find(o => o.value === value);
+        return option ? option.label : value;
+    }
+
+    function saveClickAction(key, label) {
+        const option = clickActionOptions.find(o => o.label === label);
+        if (option && pluginService)
+            pluginService.savePluginData("dankPomodoroTimer", key, option.value);
+    }
+
     onPluginServiceChanged: {
         if (pluginService) {
+            // Share the action list with the settings page
+            pluginService.setGlobalVar("dankPomodoroTimer", "clickActionOptions", clickActionOptions);
             currentDateKey = formatDateKey(new Date());
             globalCompletedPomodoros.set(pluginService.loadPluginState("dankPomodoroTimer", "completedPomodoros-" + currentDateKey));
             loadLast7Days();
@@ -437,10 +510,57 @@ PluginComponent {
                 return "Long break";
             }
 
+            property bool showSettings: false
+
+            headerActions: Component {
+                DActionButton {
+                    iconName: "settings"
+                    iconColor: popout.showSettings ? Theme.primary : Theme.surfaceText
+                    onClicked: popout.showSettings = !popout.showSettings
+                }
+            }
+
             Column {
                 id: popoutContentColumn
                 width: parent.width
                 spacing: Theme.spacingM
+
+                StyledRect {
+                    width: parent.width
+                    height: clickColumn.implicitHeight + Theme.spacingM * 2
+                    radius: Theme.cornerRadius
+                    color: Theme.surfaceContainerHigh
+                    visible: popout.showSettings
+
+                    Column {
+                        id: clickColumn
+                        anchors.fill: parent
+                        anchors.margins: Theme.spacingM
+                        spacing: Theme.spacingS
+
+                        StyledText {
+                            text: "Click Actions"
+                            font.pixelSize: Theme.fontSizeSmall
+                            color: Theme.surfaceVariantText
+                        }
+
+                        Repeater {
+                            model: [
+                                { key: "leftClickAction", label: "Left click" },
+                                { key: "middleClickAction", label: "Middle click" },
+                                { key: "rightClickAction", label: "Right click" }
+                            ]
+
+                            DDropdown {
+                                width: clickColumn.width
+                                text: modelData.label
+                                currentValue: root.actionLabel(root[modelData.key])
+                                options: root.clickActionOptions.map(o => o.label)
+                                onValueChanged: newValue => root.saveClickAction(modelData.key, newValue)
+                            }
+                        }
+                    }
+                }
 
                 Item {
                     width: parent.width
