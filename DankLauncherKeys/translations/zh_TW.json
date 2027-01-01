@@ -3,51 +3,51 @@
     "Activation": "啟用"
   },
   "Always Active": {
-    "Always Active": "總是啟用"
+    "Always Active": "始終啟用"
   },
   "Copied to clipboard": {
-    "Copied to clipboard": "複製到剪貼簿"
+    "Copied to clipboard": "已複製到剪貼簿"
   },
   "Copy": {
     "Copy": "複製"
   },
   "Keybind Sources": {
-    "Keybind Sources": "快捷鍵來源"
+    "Keybind Sources": "快速鍵繫結源"
   },
   "Keybinds Search Settings": {
-    "Keybinds Search Settings": "快捷鍵搜尋設定"
+    "Keybinds Search Settings": "快速鍵繫結搜尋設定"
   },
   "Keybinds shown alongside regular search results": {
-    "Keybinds shown alongside regular search results": "快捷鍵與一般搜尋結果一同顯示"
+    "Keybinds shown alongside regular search results": "快速鍵繫結與常規搜尋結果並列顯示"
   },
   "Pin": {
-    "Pin": "釘選"
+    "Pin": "固定"
   },
   "Search by key combo, description, or action name.\n\nDefault action copies the keybind to clipboard.\nRight-click or press Right Arrow to pin frequently used keybinds - they'll appear at the top when not searching.": {
-    "Search by key combo, description, or action name.\n\nDefault action copies the keybind to clipboard.\nRight-click or press Right Arrow to pin frequently used keybinds - they'll appear at the top when not searching.": "按組合鍵、描述或動作名稱搜尋。\n\n預設動作將綁定鍵複製到剪貼簿。\n右鍵點擊或按右箭頭以釘選常用綁定鍵 — 搜尋時它們將出現在頂部。"
+    "Search by key combo, description, or action name.\n\nDefault action copies the keybind to clipboard.\nRight-click or press Right Arrow to pin frequently used keybinds - they'll appear at the top when not searching.": "透過組合鍵、描述或操作名稱搜尋。\n\n預設操作會將快速鍵繫結複製到剪貼簿。\n右鍵點選或按右方向鍵可固定常用快速鍵繫結——未搜尋時它們會顯示在頂部。"
   },
   "Search keyboard shortcuts from your compositor and applications": {
-    "Search keyboard shortcuts from your compositor and applications": "搜尋合成器與應用程式的鍵盤快捷鍵"
+    "Search keyboard shortcuts from your compositor and applications": "從合成器與應用程式中搜尋鍵盤快速鍵"
   },
   "Select at least one provider": {
-    "Select at least one provider": "請至少選擇一個提供者"
+    "Select at least one provider": "至少選擇一個供應商"
   },
   "Select which keybind providers to include": {
-    "Select which keybind providers to include": "選擇要包含哪些快捷鍵提供者"
+    "Select which keybind providers to include": "選擇要包含的快速鍵繫結供應商"
   },
   "Trigger Prefix": {
     "Trigger Prefix": "觸發前綴"
   },
   "Type this prefix to search keybinds": {
-    "Type this prefix to search keybinds": "輸入此前綴以搜尋快捷鍵"
+    "Type this prefix to search keybinds": "輸入此前綴以搜尋快速鍵繫結"
   },
   "Unpin": {
-    "Unpin": "取消釘選"
+    "Unpin": "取消固定"
   },
   "Usage Tips": {
     "Usage Tips": "使用提示"
   },
   "Use trigger prefix to activate": {
-    "Use trigger prefix to activate": "使用觸發前綴啟用"
+    "Use trigger prefix to activate": "使用觸發前綴以啟用"
   }
 }

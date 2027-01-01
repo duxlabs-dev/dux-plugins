@@ -3,16 +3,16 @@
     "Accent Color": "強調色"
   },
   "Available in Detailed and Forecast view modes": {
-    "Available in Detailed and Forecast view modes": "可於詳細和預報檢視模式中顯示"
+    "Available in Detailed and Forecast view modes": "在詳細和預報檢視模式下可用"
   },
   "Background Opacity": {
     "Background Opacity": "背景不透明度"
   },
   "Choose how the weather widget is displayed": {
-    "Choose how the weather widget is displayed": "選擇天氣小工具的顯示方式"
+    "Choose how the weather widget is displayed": "選擇天氣部件的顯示方式"
   },
   "Compact": {
-    "Compact": "精簡"
+    "Compact": "緊湊"
   },
   "Custom": {
     "Custom": "自訂"
@@ -39,7 +39,7 @@
     "Hourly Forecast Count": "每小時預報數量"
   },
   "Humidity": {
-    "Humidity": "濕度"
+    "Humidity": "溼度"
   },
   "No Weather Data": {
     "No Weather Data": "無天氣資料"
@@ -51,10 +51,10 @@
     "Pressure": "氣壓"
   },
   "Primary": {
-    "Primary": "主要"
+    "Primary": "主色"
   },
   "Secondary": {
-    "Secondary": "次要"
+    "Secondary": "輔色"
   },
   "Show Feels Like Temperature": {
     "Show Feels Like Temperature": "顯示體感溫度"
@@ -63,16 +63,16 @@
     "Show Forecast": "顯示預報"
   },
   "Show Hourly Forecast": {
-    "Show Hourly Forecast": "顯示每小時預報"
+    "Show Hourly Forecast": "顯示每小時天氣預報"
   },
   "Show Humidity": {
-    "Show Humidity": "顯示濕度"
+    "Show Humidity": "顯示溼度"
   },
   "Show Location": {
     "Show Location": "顯示位置"
   },
   "Show Precipitation Probability": {
-    "Show Precipitation Probability": "顯示降雨機率"
+    "Show Precipitation Probability": "顯示降水機率"
   },
   "Show Pressure": {
     "Show Pressure": "顯示氣壓"
@@ -90,7 +90,7 @@
     "Standard": "標準"
   },
   "Used when accent color is set to Custom": {
-    "Used when accent color is set to Custom": "當強調色設為自訂時使用"
+    "Used when accent color is set to Custom": "當強調色為“自訂”時使用"
   },
   "View Mode": {
     "View Mode": "檢視模式"

@@ -3,10 +3,10 @@
     "Accent Color": "强调色"
   },
   "Available in Detailed and Forecast view modes": {
-    "Available in Detailed and Forecast view modes": "提供详细视图和预测视图两种模式"
+    "Available in Detailed and Forecast view modes": "在详细和预报视图模式下可用"
   },
   "Background Opacity": {
-    "Background Opacity": "背景透明度"
+    "Background Opacity": "背景不透明度"
   },
   "Choose how the weather widget is displayed": {
     "Choose how the weather widget is displayed": "选择天气部件的显示方式"
@@ -24,19 +24,19 @@
     "Detailed": "详细"
   },
   "Display hourly weather predictions": {
-    "Display hourly weather predictions": "显示每小时天气预测"
+    "Display hourly weather predictions": "显示每小时天气预报"
   },
   "Feels": {
     "Feels": "体感"
   },
   "Forecast": {
-    "Forecast": "预测"
+    "Forecast": "预报"
   },
   "Forecast Days": {
-    "Forecast Days": "预测天数"
+    "Forecast Days": "预报天数"
   },
   "Hourly Forecast Count": {
-    "Hourly Forecast Count": "每小时预测计数"
+    "Hourly Forecast Count": "每小时预报数量"
   },
   "Humidity": {
     "Humidity": "湿度"
@@ -93,7 +93,7 @@
     "Used when accent color is set to Custom": "当强调色为“自定义”时使用"
   },
   "View Mode": {
-    "View Mode": "查看模式"
+    "View Mode": "视图模式"
   },
   "Wind": {
     "Wind": "风速"
