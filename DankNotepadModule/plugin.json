@@ -2,7 +2,7 @@
     "id": "dankNotepadModule",
     "name": "Dank Notepad Syntax Module",
     "description": "Inline preview and chroma-based syntax highlighting for Notepad",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "license": "MIT",
     "firstParty": true,
     "author": "Dux Labs",
