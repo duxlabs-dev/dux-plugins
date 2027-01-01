@@ -1,44 +1,46 @@
-# Dux Shell plugins
+# Dux plugins
 
-A collection of first-party, officially maintained plugins for [Dux Shell](https://github.com/duxlabs-dev/dux-shell)
+![Dux Forge showing a niri config error in Dux Edit](DuxForge/screenshot.png)
 
-## Plugins
+First party plugins for Dux Shell
 
-### [Dank Actions](./DankActions)
+If you want a button on your bar that runs a script, try [Dank Actions](DankActions). If the script should run when you change wallpapers, use [Dank Hooks](DankHooks).
 
-Scriptable, custom actions that can be added to the DankBar. 
+We also keep [Dux Forge](DuxForge) here. That's the plugin in the screenshot. It checks your niri, Hyprland or Mango config when you save it in Dux Edit.
 
-Allows for creating multiple widgets that execute custom script actions on click, or periodically.
+## Install
 
-<img width="488" height="638" alt="image" src="https://github.com/user-attachments/assets/36b44c32-69b5-49c9-97d2-87f530e4b7fd" />
+With DMS running, open **Settings → Plugins → Browse** or use a plugin ID from the [registry](https://plugins.duxlabs.dev).
 
-### [Dank Pomodoro Timer](./DankPomodoroTimer)
+```sh
+dms plugins install dankPomodoroTimer
+```
 
-A timer that is intended to improve productivity using the [Pomodoro technique](https://en.wikipedia.org/wiki/Pomodoro_Technique).
+## Usage
 
-<img width="442" height="545" alt="image" src="https://github.com/user-attachments/assets/b51b5f78-5215-403c-850f-c7e137097438" />
+### CLI
 
-### [Dank Hooks](./DankHooks)
+```sh
+dms plugins list
+```
 
-Trigger scripts based on various system events, such as `onWallpaperChanged`, `onVolumeChanged`, etc.
+Enable the timer in Settings and add it to your bar. [Battery Alerts](DankBatteryAlerts), [Desktop Weather](DankDesktopWeather) and [Phone Connect](DankKDEConnect) each have their own settings.
 
-<img width="472" height="593" alt="image" src="https://github.com/user-attachments/assets/83e89b5b-0636-4b8e-ba29-1fa4d12169a0" />
+### Dux Edit
 
-### [Dank Battery Alerts](./DankBatteryAlerts)
+For Dux Forge you need Dux Edit 0.2.4 or newer. From this checkout, run
 
-Trigger notifications when battery reaches low charge levels.
+```sh
+mkdir -p ~/.config/dux/edit/plugins
+ln -s "$PWD/DuxForge" ~/.config/dux/edit/plugins/
+```
 
-<img width="497" height="710" alt="image" src="https://github.com/user-attachments/assets/4302d886-eb87-41d4-a9a4-1eeaadd787c6" />
+Turn it on in **Dux Edit → Settings → Plugins**. [Here's the same file after the fix](DuxForge/screenshot-valid.png).
 
-## Dux Edit plugins
+## Contributing
 
-### [Dux Forge](./DuxForge)
+Questions and bug reports go in [Issues](https://github.com/duxlabs-dev/dux-plugins/issues). PRs for these plugins are welcome. To list your own plugin, send a PR to the [registry](https://github.com/duxlabs-dev/dux-plugin-registry).
 
-<p>
-  <img width="49%" alt="Dux Forge listing two problems in a niri config" src="./DuxForge/screenshot.png" />
-  <img width="49%" alt="Dux Forge after the fix: the niri config is valid" src="./DuxForge/screenshot-valid.png" />
-</p>
+## License
 
-A workbench for your niri, Hyprland or Mango config in [Dux Edit](https://github.com/duxlabs-dev/dux-edit). Every save runs the compositor's own config check and lists each problem with its file and line, one click away. It also shows the colors in the open file, inserts your theme colors and picks a color from the screen.
-
-Needs Dux Edit 0.2.4 or later. Link or copy `DuxForge` into `~/.config/dux/edit/plugins/`, then enable it under Settings → Plugins.
+[MIT](LICENSE) · Copyright © 2025–2027 Dux Labs
