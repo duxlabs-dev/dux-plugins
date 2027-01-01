@@ -12,13 +12,13 @@
     "Copied WebP": "已複製 WebP"
   },
   "Copied to clipboard": {
-    "Copied to clipboard": "複製到剪貼簿"
+    "Copied to clipboard": "已複製到剪貼簿"
   },
   "Copy Content": {
     "Copy Content": "複製內容"
   },
   "Loading trending...": {
-    "Loading trending...": "載入熱門項目中..."
+    "Loading trending...": "正在載入熱門內容…"
   },
   "No results found": {
     "No results found": "未找到結果"
@@ -30,10 +30,10 @@
     "Paste": "貼上"
   },
   "Searching...": {
-    "Searching...": "搜尋中..."
+    "Searching...": "正在搜尋…"
   },
   "Shift+Enter to paste": {
-    "Shift+Enter to paste": "Shift+Enter 貼上"
+    "Shift+Enter to paste": "按下 Shift+Enter 貼上"
   },
   "Trending GIFs": {
     "Trending GIFs": "熱門 GIF"

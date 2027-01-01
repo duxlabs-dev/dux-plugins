@@ -1,11 +1,11 @@
 {
   "Chroma Style": {
-    "Chroma Style": "色度樣式"
+    "Chroma Style": "Chroma 風格"
   },
   "Color theme for syntax highlighting.": {
-    "Color theme for syntax highlighting.": "語法標示的顏色佈景主題。"
+    "Color theme for syntax highlighting.": "語法醒目提示顏色主題。"
   },
   "Color theme for syntax highlighting. %1 themes available.": {
-    "Color theme for syntax highlighting. %1 themes available.": "語法標示的顏色佈景主題。有 %1 個佈景主題可用。"
+    "Color theme for syntax highlighting. %1 themes available.": "語法醒目提示顏色主題。共 %1 個主題可供使用。"
   }
 }
