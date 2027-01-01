@@ -136,6 +136,52 @@ PluginSettings {
 
     StyledRect {
         width: parent.width
+        height: breakLockColumn.implicitHeight + Theme.spacingL * 2
+        radius: Theme.cornerRadius
+        color: Theme.surfaceContainerHigh
+
+        Column {
+            id: breakLockColumn
+            anchors.fill: parent
+            anchors.margins: Theme.spacingL
+            spacing: Theme.spacingM
+
+            StyledText {
+                text: "Lock Screen"
+                font.pixelSize: Theme.fontSizeMedium
+                font.weight: Font.Medium
+                color: Theme.surfaceText
+            }
+
+            ToggleSetting {
+                id: lockOnBreakToggle
+                settingKey: "lockOnBreak"
+                label: "Lock Screen During Breaks"
+                description: "Lock the screen when a break starts. Breaks start automatically after a work session. You can still log in at any time."
+                defaultValue: false
+            }
+
+            SliderSetting {
+                settingKey: "lockDelay"
+                label: "Lock Delay (seconds)"
+                description: "Time to wrap up before the screen locks"
+                defaultValue: 10
+                minimum: 0
+                maximum: 60
+                visible: lockOnBreakToggle.value
+            }
+
+            ToggleSetting {
+                settingKey: "showOnLockScreen"
+                label: "Show Timer on Lock Screen"
+                description: "Show the countdown on the lock screen during breaks and running sessions. Move or resize it under Lock Screen settings."
+                defaultValue: true
+            }
+        }
+    }
+
+    StyledRect {
+        width: parent.width
         height: infoColumn.implicitHeight + Theme.spacingL * 2
         radius: Theme.cornerRadius
         color: Theme.surface
