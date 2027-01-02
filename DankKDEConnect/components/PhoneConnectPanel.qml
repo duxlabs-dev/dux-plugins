@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Window
 import qs.Common
 import qs.DCommon.Widgets
 import "../services"
@@ -177,7 +178,7 @@ Column {
 
     MediaCard {
         width: parent.width
-        visible: root.devicePaired && PhoneConnectService.showOngoingMedia && active
+        visible: root.devicePaired && PhoneConnectService.showOngoingMedia
         pad: root.inset
         deviceId: root.deviceId
     }
